@@ -315,6 +315,7 @@ button,a,input,label{touch-action:manipulation}
 .qopts{display:flex;gap:8px;justify-content:center;margin:2px 0 8px}.qopts button{height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--chip);border:1px solid var(--rim);color:var(--mute)}.qopts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
 .cprow{gap:8px}.cprow .cpn{flex:1;min-width:0;height:40px;border-radius:10px;background:var(--chip);border:1px solid var(--rim);padding:0 10px;font-size:16px;color:var(--ink)}.cprow .bin{width:84px}
 .dlist{display:flex;flex-direction:column}.drow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.drow:first-child{border-top:0;padding-top:2px}.drow .t{flex:1;min-width:0;display:flex;flex-direction:column}.drow .t span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.drow .dv{font-variant-numeric:tabular-nums}.dok{height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,#16c784 18%,transparent);color:#16c784;border:1px solid color-mix(in srgb,#16c784 35%,transparent)}
+.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.seg4 button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:var(--chip);border:1px solid var(--rim)}.seg4 b{font-size:14px}.seg4 span{font-size:12px;color:var(--mute)}.seg4 button[aria-pressed=true]{background:var(--ink);border-color:transparent}.seg4 button[aria-pressed=true] b,.seg4 button[aria-pressed=true] span{color:var(--bg)}
 .btag{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--chip);border:1px solid var(--rim)}
 .bsum .bb{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin:2px 0 10px}.bsum .bb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c9b8ff,#7c5cff);box-shadow:0 0 10px #7c5cff80}
 details.bedit summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}details.bedit summary::after{content:"›";transform:rotate(90deg);opacity:.5}details.bedit[open] summary{margin-bottom:10px}
@@ -598,7 +599,7 @@ function render(){
  $("i-liq").textContent=fmt0(liq());$("i-cart").textContent=fmt0(IT.val);$("i-ah").textContent=(ah>=0?"+":"−")+fmt0(Math.abs(ah));
  // anillos del reparto
  const a3=avg(nomM,cur),base=baseM(cur),R=S.reparto;
- const carg=S.cargo[cur]||0,lim=Math.max(0,base*R.g/100-carg),tgI=base*R.i/100,tgA=base*R.a/100,libre=ing-gas-inv;
+ const carg=cargoM(cur),lim=Math.max(0,base*R.g/100-carg),tgI=base*R.i/100,tgA=base*R.a/100,libre=ing-gas-inv;
  const RG=[["Gastos",gas,lim,"var(--c-gas)",R.g,lim-gas>=0?"Puedes gastar "+fmt0(lim-gas)+" más":"Te has pasado "+fmt0(gas-lim)],
   ["Inversión",inv,tgI,"var(--c-inv)",R.i,inv>=tgI?"Objetivo cumplido"+(inv-tgI>=1?" (+"+fmt0(inv-tgI)+")":""):"Te faltan "+fmt0(tgI-inv)+" por invertir"],
   ["Ahorro",Math.max(0,libre),tgA,"var(--c-aho)",R.a,libre>=tgA?"Objetivo superado"+(libre-tgA>=1?" en "+fmt0(libre-tgA):""):"Te faltan "+fmt0(tgA-Math.max(0,libre))+" por ahorrar"]];
@@ -757,7 +758,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261211.1144";let lockY=null;
+const BUILD="20261211.1215";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
@@ -882,6 +883,7 @@ function maybeQuick(){if(location.hash!=="#nuevo"){if(modo!=="cargando"&&!$("ov"
 
 /* ---------- cierre de mes y botes ---------- */
 const BCOL=["#7c5cff","#22C7F0","#FF8A3D","#34D399","#FF4FA3","#FFB020"],BEMO=["✈️","💻","🚗","🏠","🎁","🎓","🛡️","💍","🎮","📷","🏖️","🎸"];
+function cargoM(m){if(S.cargo&&S.cargo[m]!=null&&!S.dPlan)return S.cargo[m];const P=S.dPlan;if(!P||!(S.deuda>0)||m<P.desde)return 0;return Math.min(P.cuota,S.deuda)}
 function balM(m){return ingM(m)-gasM(m)-invM(m)}
 function nomM(m){return sum(movsM(m).filter(x=>x.cat==="nomina"),x=>x.imp)}
 function baseM(m){return nomM(m)||avg(nomM,m)}
@@ -890,7 +892,7 @@ function aBotes(m){return sum(movsM(m).filter(x=>x.bote),x=>x.imp)}
 function cierreM(m){return Math.round((balM(m)-ahoObj(m)-aBotes(m))*100)/100}
 function pendCierre(){const t=mk(today());const ms=[...new Set(S.movs.map(x=>mk(x.fecha)))].filter(m=>m<t&&!S.cierres[m]).sort();return ms[0]||null}
 function renderCierre(){const m=pendCierre(),el=$("i-cierre");
- if(!m){el.innerHTML=S.deuda>0.5?`<div class="card debt"><span>Pendiente de recuperar</span><b>${esc(fmt0(S.deuda))}</b></div>`:"";return}
+ if(!m){const P=S.dPlan,c=cargoM(mk(today()));el.innerHTML=S.deuda>0.5?`<div class="card"><div class="debt"><span>Pendiente de recuperar</span><b>${esc(fmt(S.deuda))}</b></div>${c?`<p class="note" style="margin:6px 0 0">Este mes tu límite de gastos baja ${esc(fmt(c))} para ir recuperándolo${P&&P.cuota?(()=>{const k=Math.ceil(S.deuda/P.cuota-0.01);return" · "+(k>1?"quedan "+k+" meses":"último mes")})():""}.</p>`:""}</div>`:"";return}
  const b=cierreM(m),pos=b>=0;
  el.innerHTML=`<button class="card cierre" id="b-cierre"><div class="cl"><span>Cierre de ${esc(mName(m))}</span><b class="${pos?"in":""}" style="${pos?"":"color:var(--neg)"}">${pos?"+":"−"}${esc(fmt0(Math.abs(b)))}</b><small>${pos?"Te sobró sobre tu presupuesto. Decide dónde va.":"Te pasaste de tu presupuesto. Lo recuperarás el mes siguiente."}</small></div><span class="cbtn">${pos?"Repartir":"Ver"}</span></button>`;
  $("b-cierre").onclick=()=>sheetCierre(m)}
@@ -898,12 +900,17 @@ function sheetCierre(m){const b=cierreM(m),nx=addM(m,1),R=S.reparto,bs=baseM(m),
  const res=`${resumenC(m)}<label class="kv" style="cursor:pointer"><span>Pasar ${esc(fmt(A2))} a Trade Republic</span><input type="checkbox" id="c-tr" checked style="width:22px;height:22px;accent-color:var(--ink)"></label>`;
  const doTr=()=>{if($("c-tr")&&$("c-tr").checked&&A2>0){S.cuentas.nomina.saldo=Math.round((S.cuentas.nomina.saldo-A2)*100)/100;S.cuentas.tr.saldo=Math.round((S.cuentas.tr.saldo+A2)*100)/100}};
  if(b<0){open(shHead("Cierre de "+mName(m))+`<div class="card" style="margin-top:0">${res}</div>
-  <div class="card"><div class="big" style="font-size:38px;color:var(--neg);margin:0">−${esc(fmt0(-b))}</div><p class="note" style="margin:8px 0 0">Ese dinero se queda como pendiente: tu límite de gastos de <b>${esc(mName(nx))}</b> bajará ${esc(fmt0(-b))} para recuperarlo.</p></div>
-  <div class="gap"></div><button class="btn" id="c-ok">Entendido</button>`);
-  $("c-ok").onclick=()=>{doTr();const d=Math.round(-b*100)/100;S.deuda=Math.round(((S.deuda||0)+d)*100)/100;S.cargo[nx]=Math.round(((S.cargo[nx]||0)+d)*100)/100;S.cierres[m]={bal:b};close();commit()};return}
+  <div class="card"><div class="lab">Te has pasado</div><div class="big" style="font-size:38px;color:var(--neg);margin:2px 0 0">−${esc(fmt(-b))}</div>${S.deuda>0?`<p class="note" style="margin:8px 0 0">Se suma a los ${esc(fmt(S.deuda))} que ya tenías pendientes: <b>${esc(fmt((S.deuda||0)-b))}</b> en total.</p>`:""}</div>
+  <div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">¿En cuántos meses lo recuperas?</span></div>
+  <div class="seg4" id="c-nm">${[1,2,3,6].map(n=>`<button data-nm="${n}" aria-pressed="${n===1}"><b>${n} ${n>1?"meses":"mes"}</b><span>${esc(fmt0(Math.ceil(((S.deuda||0)-b)/n)))}/mes</span></button>`).join("")}</div>
+  <p class="note" id="c-nmt"></p>
+  <div class="gap"></div><button class="btn" id="c-ok">Cerrar ${esc(mName(m))}</button>`);
+  let nm=1;const tot=Math.round(((S.deuda||0)-b)*100)/100,txt=()=>{$("c-nmt").innerHTML=`Tu límite de gastos bajará <b>${esc(fmt(Math.round(tot/nm*100)/100))}</b> cada mes desde ${esc(mName(nx))}${nm>1?" durante "+nm+" meses":""}, sin tocar tu inversión ni tu ahorro. Si algún mes te sobra, lo pendiente se salda antes.`};txt();
+  document.querySelectorAll("[data-nm]").forEach(x=>x.onclick=()=>{nm=+x.dataset.nm;document.querySelectorAll("[data-nm]").forEach(y=>y.setAttribute("aria-pressed",y===x));txt()});
+  $("c-ok").onclick=()=>{doTr();S.deuda=tot;S.dPlan={cuota:Math.round(tot/nm*100)/100,desde:nx,n:nm};S.cierres[m]={bal:b};close();commit();toast("Mes cerrado · recuperas "+fmt(S.dPlan.cuota)+"/mes",true)};return}
  const pay=Math.min(b,S.deuda||0),disp=Math.round((b-pay)*100)/100;let asg={};
  const draw=()=>{const used=Object.values(asg).reduce((s,v)=>s+v,0),rest=Math.round((disp-used)*100)/100;
-  open(shHead("Cierre de "+mName(m))+`<div class="card" style="margin-top:0">${res}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Te sobró</span><b class="in">+${esc(fmt(b))}</b></div>${pay>0?`<div class="kv"><span>Recuperas lo pendiente</span><b style="color:var(--neg)">−${esc(fmt(pay))}</b></div>`:""}<div class="kv"><span>Para repartir</span><b>${esc(fmt(disp))}</b></div></div>
+  open(shHead("Cierre de "+mName(m))+`<div class="card" style="margin-top:0">${res}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Te sobró</span><b class="in">+${esc(fmt(b))}</b></div>${(()=>{const ex=gasM(m)-(baseM(m)*R.g/100-cargoM(m));return ex>0.5?`<p class="note" style="margin:2px 0 6px">Ya descontado lo que te pasaste en gastos (${esc(fmt(ex))}): queda saldado, sin deuda.</p>`:""})()}${pay>0?`<div class="kv"><span>Recuperas lo pendiente</span><b style="color:var(--neg)">−${esc(fmt(pay))}</b></div>`:""}<div class="kv"><span>Para repartir</span><b>${esc(fmt(disp))}</b></div></div>
   <div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">¿A qué bote va?</span><button class="mute" id="c-new">+ Nuevo bote</button></div>
   ${S.botes.some(x=>!x.fin)?`<div class="list">${S.botes.filter(x=>!x.fin).map((bo,i)=>`<div class="row"><div class="ico" style="--cc:${BCOL[i%6]}"><span class="emo">${esc(bo.e)}</span></div><div class="t"><b>${esc(bo.n)}</b><span>${esc(fmt0(bo.saved))}${bo.obj?" de "+esc(fmt0(bo.obj)):""}</span></div><input class="bin" data-ba="${esc(bo.id)}" inputmode="decimal" placeholder="0" value="${asg[bo.id]?String(asg[bo.id]).replace(".",","):""}"><button class="ib sm" data-all="${esc(bo.id)}" aria-label="Todo a ${esc(bo.n)}">Todo</button></div>`).join("")}</div>`:`<div class="list"><div class="empty"><b>Aún no tienes botes</b>Crea uno para un viaje, un ordenador…</div></div>`}
   <p class="note" id="c-rest">${rest>=0?"Queda como ahorro libre: <b>"+esc(fmt(rest))+"</b>":"<span style='color:var(--neg)'>Te pasas de lo disponible en "+esc(fmt(-rest))+"</span>"}</p>
@@ -911,9 +918,9 @@ function sheetCierre(m){const b=cierreM(m),nx=addM(m,1),R=S.reparto,bs=baseM(m),
   document.querySelectorAll("[data-ba]").forEach(i=>i.onchange=()=>{const v=Math.max(0,num(i.value));if(v)asg[i.dataset.ba]=Math.round(v*100)/100;else delete asg[i.dataset.ba];draw()});
   document.querySelectorAll("[data-all]").forEach(x=>x.onclick=()=>{asg={};asg[x.dataset.all]=disp;draw()});
   $("c-new").onclick=()=>sheetBote(null,()=>sheetCierre(m));
-  $("c-ok").onclick=()=>{doTr();S.botes.forEach(bo=>{if(asg[bo.id])bo.saved=Math.round((bo.saved+asg[bo.id])*100)/100});S.deuda=Math.round(((S.deuda||0)-pay)*100)/100;S.cierres[m]={bal:b,pay,rep:asg};close();commit();toast("Mes cerrado",true)}};
+  $("c-ok").onclick=()=>{doTr();S.botes.forEach(bo=>{if(asg[bo.id])bo.saved=Math.round((bo.saved+asg[bo.id])*100)/100});S.deuda=Math.round(((S.deuda||0)-pay)*100)/100;if(!(S.deuda>0.004)){S.deuda=0;delete S.dPlan}S.cierres[m]={bal:b,pay,rep:asg};close();commit();toast("Mes cerrado",true)}};
  draw()}
-function resumenC(m){const R=S.reparto,bs=baseM(m),ex=ingM(m)-nomM(m),lg=bs*R.g/100,li=bs*R.i/100,g=gasM(m),iv=invM(m),d=v=>`<span style="color:${v>=0?"var(--pos)":"var(--neg)"};font-weight:600">${v>=0?"+":"−"}${esc(fmt(Math.abs(v)))}</span>`;
+function resumenC(m){const R=S.reparto,bs=baseM(m),ex=ingM(m)-nomM(m),lg=bs*R.g/100-cargoM(m),li=bs*R.i/100,g=gasM(m),iv=invM(m),d=v=>`<span style="color:${v>=0?"var(--pos)":"var(--neg)"};font-weight:600">${v>=0?"+":"−"}${esc(fmt(Math.abs(v)))}</span>`;
  return`<div class="kv"><span>Sueldo</span><b>${esc(fmt(nomM(m)))}</b></div>${ex?`<div class="kv"><span>Ingresos extra</span><b>${d(ex)}</b></div>`:""}
  <div class="kv"><span>Gastos <small class="mute">de ${esc(fmt0(lg))}</small></span><b>${esc(fmt(g))} · ${d(lg-g)}</b></div>
  <div class="kv"><span>Inversión <small class="mute">de ${esc(fmt0(li))}</small></span><b>${esc(fmt(iv))} · ${d(li-iv)}</b></div>
