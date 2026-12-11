@@ -47,7 +47,7 @@ body{font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;fon
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 120px)}
+.app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 132px)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 16px}
 .top h1{font-size:26px;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.02em}
 .top small{display:block;color:var(--mute);font-size:13px;margin-bottom:2px}
@@ -330,6 +330,12 @@ details.bedit summary{cursor:pointer;font-weight:600;list-style:none;display:fle
 .qamt.zero span{color:var(--ghost)}
 .qnota{margin:0 0 14px}.chips.q{margin:-4px 0 14px}
 .sheet{max-height:calc(100% - 12px)}
+.sheet{max-height:calc(100% - env(safe-area-inset-top) - 10px);overscroll-behavior:contain}
+.ov.kb .sheet{padding-bottom:16px}
+.mnav .ib,#v-movimientos .mnav .ib{width:42px;height:42px}
+.pnav{height:46px}.pnav button{width:44px;height:38px}
+.hoy{height:36px;padding:0 14px}
+.top{margin:6px 2px 18px}
 /* --- pulido de espaciados --- */
 .sheet{padding:10px 20px calc(env(safe-area-inset-bottom) + 24px)}
 .sh{margin-bottom:16px}
@@ -751,10 +757,13 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-function open(h){$("sheet").innerHTML='<div class="grab"></div>'+h;$("ov").classList.add("on");document.body.style.overflow="hidden";wrapDates($("sheet"))}
+let lockY=null;
+function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
+function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
+function fitV(){const ov=$("ov"),vv=window.visualViewport;if(!vv){ov.style.top="";ov.style.height="";return}ov.style.top=Math.max(0,vv.offsetTop)+"px";ov.style.height=vv.height+"px";ov.style.bottom="auto";ov.classList.toggle("kb",innerHeight-vv.height>120)}
 function dTxt(i){const v=i.value;if(!v)return i.type==="month"?"Sin fecha":"Elegir fecha";if(i.type==="month"){const [y,m]=v.split("-");return cap(MES[+m-1])+" "+y}return dCorto(v)}
 function wrapDates(root){root.querySelectorAll('input[type=date],input[type=month]').forEach(i=>{if(i.closest(".qdate,.dwrap"))return;const w=document.createElement("span");w.className="dwrap";const t=document.createElement("span");t.className="dtxt";i.parentNode.insertBefore(w,i);w.appendChild(t);w.appendChild(i);const up=()=>{t.textContent=dTxt(i);w.classList.toggle("empty",!i.value)};i.addEventListener("change",up);i.addEventListener("input",up);up()})}
-function close(){try{localStorage.removeItem("mf-draft")}catch(e){}$("ov").classList.remove("on");document.body.style.overflow="";if(location.hash==="#nuevo")location.hash="inicio"}
+function close(){try{localStorage.removeItem("mf-draft")}catch(e){}$("ov").classList.remove("on");if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();lockBody(false);if(location.hash==="#nuevo")location.hash="inicio"}
 $("ov").addEventListener("click",e=>{if(e.target.id==="ov"||e.target.closest("[data-close]"))close()});
 const shHead=t=>`<div class="sh"><h3>${t}</h3><button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>`;
 
@@ -830,7 +839,8 @@ function guessCat(tp,nota){const t=(nota||"").trim().toLowerCase();if(t.length<3
 function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"nomina",nota=st.nota||"",fecha=st.fecha||today(),cat=st.cat||null,comp=!!st.comp,multi=st.multi!=null?!!st.multi:(()=>{try{return localStorage.getItem("mf-multi")==="1"}catch(e){return false}})(),n=st.n||0,nt=st.nt||0,autoC=false;
  const sv=()=>{try{if(a||nota)localStorage.setItem("mf-draft",JSON.stringify({ts:Date.now(),bo:bo?bo.id:null,tp,a,cta,nota,fecha,cat,comp,multi,n,nt}));else localStorage.removeItem("mf-draft")}catch(e){}};
  const fin=o=>{try{localStorage.removeItem("mf-draft")}catch(e){}guardaRapido(o,{keep:multi,n,nt})};
- const draw=()=>{const cats=tp==="g"?CG:CI,fr=bo?[]:frecuentes(tp);
+ let first=!st.noFocus;
+ const draw=()=>{const cats=tp==="g"?CG:CI,fr=bo?[]:frecuentes(tp),hadF=first||(document.activeElement&&document.activeElement.id==="q-imp");first=false;
   open(`<div class="sh">${bo?`<h3>Gasto · ${esc(bo.e+" "+bo.n)}</h3>`:`<div class="seg" style="flex:1;margin-right:12px"><button data-tp="g" aria-pressed="${tp==="g"}">Gasto</button><button data-tp="i" aria-pressed="${tp==="i"}">Ingreso</button></div>`}<button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>${bo?`<div class="mute" style="margin:-2px 4px 12px;font-size:13px">Disponible en el bote: <b style="color:var(--ink)">${esc(fmt(bo.saved))}</b></div>`:""}
   <label class="qamt" id="q-amt"><input id="q-imp" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(a)}" aria-label="Importe"><span>€</span></label>
   <input id="q-nota" class="qnota" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${tp==="g"?"¿En qué? Mercadona, gasolina…":"¿De dónde? Nómina, cliente…"}" value="${esc(nota)}">
@@ -842,7 +852,7 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
   const imp=$("q-imp");
   const show=()=>{$("q-amt").classList.toggle("zero",!a);$("q-ok").classList.toggle("off",!(num(a)>0&&cat));if(!CSS.supports("field-sizing","content"))imp.style.width=Math.max(1,(a||"0").length+.3)+"ch"};show();
   imp.oninput=()=>{let v=imp.value.replace(/\./g,",").replace(/[^\d,]/g,"");const k=v.indexOf(",");if(k>=0)v=v.slice(0,k+1)+v.slice(k+1).replace(/,/g,"").slice(0,2);v=v.replace(/^0+(?=\d)/,"").slice(0,9);if(v!==imp.value)imp.value=v;a=v;show();sv()};
-  imp.focus();
+  if(hadF)imp.focus({preventScroll:true});
   document.querySelectorAll("#sheet button").forEach(b=>b.addEventListener("pointerdown",e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")e.preventDefault()}));
   $("q-nota").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("q-nota").blur()}};
   const selCat=(c,scroll)=>{cat=c;document.querySelectorAll("[data-qc]").forEach(x=>{x.setAttribute("aria-pressed",x.dataset.qc===c);if(scroll&&x.dataset.qc===c)x.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});show();sv()};
@@ -1044,7 +1054,9 @@ addEventListener("hashchange",()=>{if(location.hash==="#nuevo"){maybeQuick();ret
 addEventListener("error",e=>{try{banner("Algo ha fallado: "+esc(e.message||"error")+". Avísame con este texto.")}catch(_){}});
 addEventListener("unhandledrejection",e=>{try{banner("Algo ha fallado al guardar: "+esc((e.reason&&(e.reason.message||e.reason.code))||"error"))}catch(_){}});
 render();boot().then(maybeQuick);
-if(window.visualViewport){const vv=visualViewport,ov=$("ov"),fitV=()=>{ov.style.top=vv.offsetTop+"px";ov.style.height=vv.height+"px";ov.style.bottom="auto"};vv.addEventListener("resize",fitV);vv.addEventListener("scroll",fitV);fitV()}
+if(window.visualViewport){visualViewport.addEventListener("resize",fitV);visualViewport.addEventListener("scroll",fitV)}
+document.addEventListener("focusin",()=>{setTimeout(fitV,60);setTimeout(fitV,400)});
+document.addEventListener("focusout",()=>{setTimeout(()=>{if(lockY!==null&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))scrollTo(0,0);fitV()},120);setTimeout(fitV,450)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")maybeQuick()});
 }
 </script>
