@@ -757,7 +757,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-let lockY=null;
+const BUILD="20261211.1144";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
@@ -856,7 +856,6 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
   const show=()=>{$("q-amt").classList.toggle("zero",!a);$("q-ok").classList.toggle("off",!(num(a)>0&&cat));if(!CSS.supports("field-sizing","content"))imp.style.width=Math.max(1,(a||"0").length+.3)+"ch"};show();
   imp.oninput=()=>{let v=imp.value.replace(/\./g,",").replace(/[^\d,]/g,"");const k=v.indexOf(",");if(k>=0)v=v.slice(0,k+1)+v.slice(k+1).replace(/,/g,"").slice(0,2);v=v.replace(/^0+(?=\d)/,"").slice(0,9);if(v!==imp.value)imp.value=v;a=v;show();sv()};
   if(hadF)imp.focus({preventScroll:true});
-  document.querySelectorAll("#sheet button").forEach(b=>b.addEventListener("pointerdown",e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")e.preventDefault()}));
   $("q-nota").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("q-nota").blur()}};
   const selCat=(c,scroll)=>{cat=c;document.querySelectorAll("[data-qc]").forEach(x=>{x.setAttribute("aria-pressed",x.dataset.qc===c);if(scroll&&x.dataset.qc===c)x.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});show();sv()};
   if(cat){const x=document.querySelector(`[data-qc="${cat}"]`);if(x)x.scrollIntoView({inline:"center",block:"nearest"})}
@@ -872,7 +871,7 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
    if(nota&&!cat){const g=guessCat(tp,nota);if(g){autoC=true;selCat(g,true)}}show();sv()});
   document.querySelectorAll("[data-cta2]").forEach(b=>b.onclick=()=>{cta=b.dataset.cta2;sv();document.querySelectorAll("[data-cta2]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   const bindFr=()=>document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const x=fr[+b.dataset.fr];fin({t:x.t,cat:x.cat,imp:x.imp,nota:x.nota,cta:x.cta})});
-  const bindCats=()=>document.querySelectorAll("[data-qc]").forEach(b=>{b.onclick=()=>{autoC=false;selCat(b.dataset.qc)};b.addEventListener("pointerdown",e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")e.preventDefault()})});
+  const bindCats=()=>document.querySelectorAll("[data-qc]").forEach(b=>{b.onclick=()=>{autoC=false;selCat(b.dataset.qc)}});
   bindFr();bindCats();
   $("q-ok").onclick=()=>{const v=num(a),sh=e=>{e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake")};if(!(v>0)){sh($("q-amt"));imp.focus();return}if(!cat){sh(document.querySelector(".qcat"));return}
    const o={t:tp,cat,imp:Math.round(v*100)/100,nota:$("q-nota").value.trim(),fecha:$("q-fecha").value||today(),cta,bote:bo?bo.id:null};
@@ -1025,7 +1024,7 @@ function sheetAjustes(){const R=S.reparto;
  $("b-rest").onclick=()=>{try{const d=JSON.parse($("b-in").value);if(!d||!Array.isArray(d.movs))throw 0;S=merge(d);close();commit();toast("Copia restaurada",true)}catch(e){$("b-in").style.outline="2px solid var(--neg)"}};
  $("b-ej").onclick=()=>{S=ejemplo();close();commit()};
  $("b-del").onclick=()=>confirmBorrar();
- const so=document.createElement("button");so.className="btn sec";so.textContent="Cerrar sesión";so.style.marginTop="12px";so.onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem("finanzas-cache")}catch(_){}location.reload()};$("b-del").parentNode.appendChild(so);
+ const so=document.createElement("button");so.className="btn sec";so.textContent="Cerrar sesión";so.style.marginTop="12px";so.onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem("finanzas-cache")}catch(_){}location.reload()};$("b-del").parentNode.appendChild(so);const vr=document.createElement("p");vr.className="note";vr.style.textAlign="center";vr.textContent="Versión "+BUILD;$("b-del").parentNode.appendChild(vr);
 }
 function confirmBorrar(){open(shHead("¿Borrar todo?")+`<p style="margin:0 4px 16px;color:var(--mute)">Se eliminarán todos tus movimientos, aportaciones y saldos. No se puede deshacer.</p><button class="btn dan" id="d-ok">Sí, borrar todo</button><div class="gap"></div><button class="btn sec" data-close>Cancelar</button>`);
  $("d-ok").onclick=()=>{S=def();close();commit();banner("")}}
@@ -1057,13 +1056,20 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(b.dataset.mov){const m=S.movs.find(x=>x.id===b.dataset.mov);if(m)sheetMov(m);return}
  if(b.dataset.pos){sheetPos(b.dataset.pos);return}
  if(b.dataset.cta){sheetCta(b.dataset.cta);return}
- if(b.id==="b-add"){sheetQuick();return}
+ if(b.id==="b-add"){if(lockY!==null&&!$("ov").classList.contains("on"))lockBody(false);sheetQuick();return}
  if(b.id==="b-ajustes"){sheetAjustes();return}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 addEventListener("hashchange",()=>{if(location.hash==="#nuevo"){maybeQuick();return}render();scrollTo(0,0)});
 addEventListener("error",e=>{try{banner("Algo ha fallado: "+esc(e.message||"error")+". Avísame con este texto.")}catch(_){}});
 addEventListener("unhandledrejection",e=>{try{banner("Algo ha fallado al guardar: "+esc((e.reason&&(e.reason.message||e.reason.code))||"error"))}catch(_){}});
 render();boot().then(maybeQuick);
+/* mantener el teclado al tocar botones de la hoja */
+document.addEventListener("mousedown",e=>{const a=document.activeElement;if(!a||a.tagName!=="INPUT"||/date|month|checkbox/.test(a.type))return;if(e.target.closest("#sheet button:not([data-close]),#sheet .qcat"))e.preventDefault()},true);
+/* iOS: recolocar la página cuando se cierra el teclado */
+document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return;if(lockY===null)scrollTo(scrollX,scrollY);fitV()},250));
+/* actualización automática */
+function chkUpd(){if($("ov").classList.contains("on"))return;fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD=\x22([^\x22]+)\x22/);if(!m||m[1]===BUILD)return;let k="mf-upd-"+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(()=>{})}
+setTimeout(chkUpd,1500);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(chkUpd,800)});
 if(window.visualViewport){visualViewport.addEventListener("resize",fitV);visualViewport.addEventListener("scroll",fitV)}
 document.addEventListener("focusin",()=>{setTimeout(fitV,60);setTimeout(fitV,400)});
 document.addEventListener("focusout",()=>{setTimeout(()=>{if(lockY!==null&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))scrollTo(0,0);fitV()},120);setTimeout(fitV,450)});
