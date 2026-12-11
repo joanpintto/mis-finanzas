@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mis finanzas</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -294,6 +294,19 @@ input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .lg-box{width:100%;max-width:380px}.lg-box h1{font-size:28px;margin:14px 0 4px;letter-spacing:-.02em}.lg-box p{color:var(--mute);margin:0 0 10px}
 .lg-logo{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:32px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3b3b40,#0c0c0e);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 12px 24px -10px rgba(0,0,0,.5)}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,a,input,label{touch-action:manipulation}
+.mnav{display:flex;align-items:center;gap:8px}
+.pnav{display:flex;align-items:center;height:40px;padding:3px;border-radius:99px;background:var(--btnm);border:1px solid var(--rim);box-shadow:var(--bdepth)}
+.pnav button{width:38px;height:34px;border-radius:99px;display:grid;place-items:center;color:var(--ink);transition:background .15s,transform .1s}
+.pnav button:active{background:color-mix(in srgb,var(--ink) 10%,transparent);transform:scale(.92)}
+.pnav svg{width:18px;height:18px}.pnav .sep{width:1px;height:18px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.gear{width:40px!important;height:40px!important}.gear svg{width:18px;height:18px}
+.hoy{height:32px;padding:0 13px;border-radius:99px;font-size:13px;font-weight:600;color:var(--bg);background:var(--ink);box-shadow:0 4px 12px -4px rgba(0,0,0,.4);animation:hoyIn .25s cubic-bezier(.2,.9,.3,1.3)}
+.hoy[hidden]{display:none}
+.top>div:first-child{flex:1;min-width:0}.top small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes hoyIn{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.hoy{animation:none}}
 @media(max-width:360px){.rings{grid-template-columns:1fr;justify-items:center}.rings>div{width:100%}}
 </style>
 </head>
@@ -305,9 +318,9 @@ input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
     <div class="top">
       <div><small id="hoy"></small><h1 id="i-mes">Este mes</h1></div>
       <div class="mnav">
-        <button class="ib" data-m="-1" aria-label="Mes anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <button class="ib" data-m="1" aria-label="Mes siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
-        <button class="ib" id="b-ajustes" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+        <button class="hoy" data-hoy hidden>Hoy</button>
+        <div class="pnav"><button data-m="-1" aria-label="Mes anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="sep"></span><button data-m="1" aria-label="Mes siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
+        <button class="ib gear" id="b-ajustes" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
       </div>
     </div>
     <button class="hero" data-go="patrimonio" aria-label="Ver patrimonio">
@@ -345,8 +358,8 @@ input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
     <div class="top">
       <div><small>Movimientos</small><h1 id="m-mes">Este mes</h1></div>
       <div class="mnav">
-        <button class="ib" data-mm="-1" aria-label="Periodo anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <button class="ib" data-mm="1" aria-label="Periodo siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        <button class="hoy" data-hoy hidden>Hoy</button>
+        <div class="pnav"><button data-mm="-1" aria-label="Periodo anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="sep"></span><button data-mm="1" aria-label="Periodo siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
       </div>
     </div>
     <div class="seg" id="m-per" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
@@ -518,8 +531,8 @@ function grouped(list){if(!list.length)return"";const g={};list.forEach(x=>(g[x.
 const sortM=a=>a.slice().sort((p,q)=>q.fecha.localeCompare(p.fecha)||(q.ts||0)-(p.ts||0));
 
 function render(){
- const t=today();$("hoy").textContent=cap(new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}));
- $("i-mes").textContent=cap(mName(cur));$("m-mes").textContent=cap(mName(cur));
+ const t=today();$("hoy").textContent=cap(new Date().toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"}).replace(/\./g,""));
+ $("i-mes").textContent=cap(mName(cur));document.querySelectorAll("[data-hoy]").forEach(b=>b.hidden=cur===mk(today()));$("m-mes").textContent=cap(mName(cur));
  if(modo!=="cargando"&&!document.querySelector("#banner .banner span")?.textContent.startsWith("Modo"))banner("");
  // INICIO
  const ing=ingM(cur),gas=gasM(cur),inv=invM(cur),ah=ing-gas,tasa=ing?ah/ing*100:NaN;
@@ -586,7 +599,7 @@ function render(){
  $("m-per").innerHTML=PER.map(p=>`<button data-per="${p[0]}" aria-pressed="${per===p[0]}">${p[1]}</button>`).join("");
  const rng=perMonths(),rset=new Set(rng);
  $("m-mes").textContent=per==="mes"?cap(mName(cur)):per==="3m"?cap(MES[+rng[0].slice(5)-1].slice(0,3))+" – "+MES[+rng[2].slice(5)-1].slice(0,3)+" "+rng[2].slice(0,4):per==="año"?cur.slice(0,4):"Todo";
- document.querySelectorAll("[data-mm]").forEach(b=>b.style.visibility=per==="todo"?"hidden":"");
+ document.querySelectorAll("#v-movimientos .pnav").forEach(b=>b.style.visibility=per==="todo"?"hidden":"");
  const all=per==="todo"?S.movs:S.movs.filter(x=>rset.has(mk(x.fecha)));
  const ingR=sum(all.filter(x=>x.t==="i"),x=>x.imp),gasR=sum(all.filter(x=>x.t==="g"),x=>x.imp),bal=ingR-gasR,mxR=Math.max(ingR,gasR,1);
  const months=per==="todo"?[...new Set(S.movs.map(x=>mk(x.fecha)))].sort().slice(-12):rng;
@@ -868,6 +881,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(b.dataset.go){location.hash=b.dataset.go;return}
  if(b.dataset.m){cur=addM(cur,+b.dataset.m);render();return}
  if(b.dataset.f){filt=b.dataset.f;render();return}
+ if(b.hasAttribute("data-hoy")){cur=mk(today());render();return}
  if(b.dataset.per){per=b.dataset.per;render();return}
  if(b.dataset.mm){cur=addM(cur,(+b.dataset.mm)*(per==="3m"?3:per==="año"?12:1));render();return}
  if(b.dataset.cf!==undefined){catF=b.dataset.cf||null;render();return}
