@@ -835,20 +835,22 @@ function sheetExtra(m){if(!S.movs.includes(m))return;
  <div class="gap"></div><button class="btn sec" id="x-new">+ Nuevo bote</button><div class="gap"></div><button class="btn sec" id="x-no" style="background:transparent;box-shadow:none;border:0">Ahora no</button>`);
  document.querySelectorAll("[data-xb]").forEach(x=>x.onclick=()=>{m.bote=x.dataset.xb;boteLink(m,1);close();commit();toast("Añadido a "+(S.botes.find(b=>b.id===m.bote)||{}).n,true)});
  $("x-new").onclick=()=>sheetBote(null,()=>sheetExtra(m));$("x-no").onclick=()=>close()}
+function frHtml(fr){return fr.length?`<div class="chips q">${fr.map((x,i)=>`<button data-fr="${i}">${esc((x.nota||CAT[x.cat].n)+" · "+fmt(x.imp).replace(",00",""))}</button>`).join("")}</div>`:""}
 function catPills(cats,sel,attr){return`<div class="qcat">${cats.map(c=>`<button ${attr}="${c[0]}" aria-pressed="${sel===c[0]}" style="--cc:${c[3]}"><span class="qe">${EMO[c[2]]||""}</span>${esc(c[1])}</button>`).join("")}</div>`}
 function guessCat(tp,nota){const t=(nota||"").trim().toLowerCase();if(t.length<3)return null;const m=S.movs.filter(x=>x.t===tp&&(x.nota||"").toLowerCase().startsWith(t)).sort((a,b)=>b.ts-a.ts)[0];return m?m.cat:null}
 function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"nomina",nota=st.nota||"",fecha=st.fecha||today(),cat=st.cat||null,comp=!!st.comp,multi=st.multi!=null?!!st.multi:(()=>{try{return localStorage.getItem("mf-multi")==="1"}catch(e){return false}})(),n=st.n||0,nt=st.nt||0,autoC=false;
  const sv=()=>{try{if(a||nota)localStorage.setItem("mf-draft",JSON.stringify({ts:Date.now(),bo:bo?bo.id:null,tp,a,cta,nota,fecha,cat,comp,multi,n,nt}));else localStorage.removeItem("mf-draft")}catch(e){}};
  const fin=o=>{try{localStorage.removeItem("mf-draft")}catch(e){}guardaRapido(o,{keep:multi,n,nt})};
  let first=!st.noFocus;
- const draw=()=>{const cats=tp==="g"?CG:CI,fr=bo?[]:frecuentes(tp),hadF=first||(document.activeElement&&document.activeElement.id==="q-imp");first=false;
+ let fr=[];
+ const draw=()=>{const cats=tp==="g"?CG:CI;fr=bo?[]:frecuentes(tp);const hadF=first||(document.activeElement&&document.activeElement.id==="q-imp");first=false;
   open(`<div class="sh">${bo?`<h3>Gasto · ${esc(bo.e+" "+bo.n)}</h3>`:`<div class="seg" style="flex:1;margin-right:12px"><button data-tp="g" aria-pressed="${tp==="g"}">Gasto</button><button data-tp="i" aria-pressed="${tp==="i"}">Ingreso</button></div>`}<button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>${bo?`<div class="mute" style="margin:-2px 4px 12px;font-size:13px">Disponible en el bote: <b style="color:var(--ink)">${esc(fmt(bo.saved))}</b></div>`:""}
   <label class="qamt" id="q-amt"><input id="q-imp" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(a)}" aria-label="Importe"><span>€</span></label>
   <input id="q-nota" class="qnota" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${tp==="g"?"¿En qué? Mercadona, gasolina…":"¿De dónde? Nómina, cliente…"}" value="${esc(nota)}">
-  ${fr.length?`<div class="chips q">${fr.map((x,i)=>`<button data-fr="${i}">${esc((x.nota||CAT[x.cat].n)+" · "+fmt(x.imp).replace(",00",""))}</button>`).join("")}</div>`:""}
-  ${catPills(cats,cat,"data-qc")}
+  <div id="q-frw">${frHtml(fr)}</div>
+  <div id="q-catw">${catPills(cats,cat,"data-qc")}</div>
   <div class="qrow"><div class="seg sm"><button data-cta2="nomina" aria-pressed="${cta==="nomina"}">💳 Tarjeta</button><button data-cta2="efectivo" aria-pressed="${cta==="efectivo"}">💵 Efectivo</button></div><label class="qdate"><span id="q-fl">${esc(dCorto(fecha))}</span><input type="date" id="q-fecha" value="${esc(fecha)}" aria-label="Fecha"></label></div>
-  <div class="qopts">${bo||tp!=="g"?"":`<button data-opt="comp" aria-pressed="${comp}">👥 Compartido</button>`}<button data-opt="multi" aria-pressed="${multi}">↻ Apuntar varios</button>${multi&&n?`<span class="qcount">${n} apuntado${n>1?"s":""} · ${esc((nt<0?"−":"+")+fmt(Math.abs(nt)))}</span>`:""}</div>
+  <div class="qopts">${bo?"":`<button data-opt="comp" aria-pressed="${comp}" ${tp!=="g"?"hidden":""}>👥 Compartido</button>`}<button data-opt="multi" aria-pressed="${multi}">↻ Apuntar varios</button>${multi&&n?`<span class="qcount">${n} apuntado${n>1?"s":""} · ${esc((nt<0?"−":"+")+fmt(Math.abs(nt)))}</span>`:""}</div>
   <button class="btn qsave" id="q-ok">${comp&&tp==="g"&&!bo?"Repartir":"Guardar"}</button>`);
   const imp=$("q-imp");
   const show=()=>{$("q-amt").classList.toggle("zero",!a);$("q-ok").classList.toggle("off",!(num(a)>0&&cat));if(!CSS.supports("field-sizing","content"))imp.style.width=Math.max(1,(a||"0").length+.3)+"ch"};show();
@@ -861,10 +863,17 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
   document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{if(b.dataset.opt==="comp"){comp=!comp;b.setAttribute("aria-pressed",comp);$("q-ok").textContent=comp&&tp==="g"&&!bo?"Repartir":"Guardar"}else{multi=!multi;b.setAttribute("aria-pressed",multi);try{localStorage.setItem("mf-multi",multi?"1":"0")}catch(e){}const c=document.querySelector(".qcount");if(c)c.hidden=!multi}sv()});
   $("q-nota").oninput=e=>{nota=e.target.value;if(!cat||autoC){const g=guessCat(tp,nota);if(g){autoC=true;selCat(g,true)}}sv()};
   $("q-fecha").onchange=$("q-fecha").oninput=e=>{fecha=e.target.value||today();$("q-fl").textContent=dCorto(fecha);sv()};
-  document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{tp=b.dataset.tp;cat=null;draw()});
+  document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{if(tp===b.dataset.tp)return;tp=b.dataset.tp;cat=null;autoC=false;
+   document.querySelectorAll("[data-tp]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+   $("q-nota").placeholder=tp==="g"?"¿En qué? Mercadona, gasolina…":"¿De dónde? Nómina, cliente…";
+   fr=bo?[]:frecuentes(tp);$("q-frw").innerHTML=frHtml(fr);bindFr();
+   $("q-catw").innerHTML=catPills(tp==="g"?CG:CI,null,"data-qc");$("q-catw").firstElementChild.scrollLeft=0;bindCats();
+   const cb=document.querySelector('[data-opt="comp"]');if(cb)cb.hidden=tp!=="g";$("q-ok").textContent=comp&&tp==="g"&&!bo?"Repartir":"Guardar";
+   if(nota&&!cat){const g=guessCat(tp,nota);if(g){autoC=true;selCat(g,true)}}show();sv()});
   document.querySelectorAll("[data-cta2]").forEach(b=>b.onclick=()=>{cta=b.dataset.cta2;sv();document.querySelectorAll("[data-cta2]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
-  document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const x=fr[+b.dataset.fr];fin({t:x.t,cat:x.cat,imp:x.imp,nota:x.nota,cta:x.cta})});
-  document.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>{autoC=false;selCat(b.dataset.qc)});
+  const bindFr=()=>document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const x=fr[+b.dataset.fr];fin({t:x.t,cat:x.cat,imp:x.imp,nota:x.nota,cta:x.cta})});
+  const bindCats=()=>document.querySelectorAll("[data-qc]").forEach(b=>{b.onclick=()=>{autoC=false;selCat(b.dataset.qc)};b.addEventListener("pointerdown",e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")e.preventDefault()})});
+  bindFr();bindCats();
   $("q-ok").onclick=()=>{const v=num(a),sh=e=>{e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake")};if(!(v>0)){sh($("q-amt"));imp.focus();return}if(!cat){sh(document.querySelector(".qcat"));return}
    const o={t:tp,cat,imp:Math.round(v*100)/100,nota:$("q-nota").value.trim(),fecha:$("q-fecha").value||today(),cta,bote:bo?bo.id:null};
    if(comp&&tp==="g"&&!bo){sheetComp(o,r=>fin(r))}else fin(o)};
