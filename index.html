@@ -324,12 +324,16 @@ details.bedit summary{cursor:pointer;font-weight:600;list-style:none;display:fle
 
 .amt{field-sizing:content;min-width:2ch;max-width:8ch;width:auto;text-align:right}.amtw{gap:8px}
 .sheet p.note+.btn{margin-top:14px}
+.qamt{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 14px;cursor:text}
+.qamt input{border:0;background:none;outline:none;font:inherit;color:var(--ink);letter-spacing:inherit;text-align:center;field-sizing:content;min-width:1ch;max-width:9ch;padding:0;caret-color:var(--c-gas,#ff5a36)}
+.qamt input::placeholder{color:var(--ghost)}
+.qamt.zero span{color:var(--ghost)}
+.qnota{margin:0 0 14px}.chips.q{margin:-4px 0 14px}
+.sheet{max-height:calc(100% - 12px)}
 /* --- pulido de espaciados --- */
 .sheet{padding:10px 20px calc(env(safe-area-inset-bottom) + 24px)}
 .sh{margin-bottom:16px}
-.qnota{margin-top:0}
 .chips.q{margin-top:12px}
-.qamt{margin:18px 0 16px}
 .qcat{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 16px;padding:2px 20px 6px;scroll-padding:0 20px;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .qcat::-webkit-scrollbar{display:none}
 .qcat button{flex:none;display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 6px;border-radius:99px;background:var(--chip);border:1px solid var(--rim);font-size:14px;font-weight:500;color:var(--ink);transition:background .15s,border-color .15s,box-shadow .15s}
@@ -828,19 +832,21 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
  const fin=o=>{try{localStorage.removeItem("mf-draft")}catch(e){}guardaRapido(o,{keep:multi,n,nt})};
  const draw=()=>{const cats=tp==="g"?CG:CI,fr=bo?[]:frecuentes(tp);
   open(`<div class="sh">${bo?`<h3>Gasto · ${esc(bo.e+" "+bo.n)}</h3>`:`<div class="seg" style="flex:1;margin-right:12px"><button data-tp="g" aria-pressed="${tp==="g"}">Gasto</button><button data-tp="i" aria-pressed="${tp==="i"}">Ingreso</button></div>`}<button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>${bo?`<div class="mute" style="margin:-2px 4px 12px;font-size:13px">Disponible en el bote: <b style="color:var(--ink)">${esc(fmt(bo.saved))}</b></div>`:""}
-  <input id="q-nota" class="qnota" maxlength="40" autocomplete="off" placeholder="${tp==="g"?"¿En qué? Mercadona, gasolina…":"¿De dónde? Nómina, cliente…"}" value="${esc(nota)}">
+  <label class="qamt" id="q-amt"><input id="q-imp" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(a)}" aria-label="Importe"><span>€</span></label>
+  <input id="q-nota" class="qnota" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${tp==="g"?"¿En qué? Mercadona, gasolina…":"¿De dónde? Nómina, cliente…"}" value="${esc(nota)}">
   ${fr.length?`<div class="chips q">${fr.map((x,i)=>`<button data-fr="${i}">${esc((x.nota||CAT[x.cat].n)+" · "+fmt(x.imp).replace(",00",""))}</button>`).join("")}</div>`:""}
-  <div class="qamt" id="q-amt"></div>
   ${catPills(cats,cat,"data-qc")}
   <div class="qrow"><div class="seg sm"><button data-cta2="nomina" aria-pressed="${cta==="nomina"}">💳 Tarjeta</button><button data-cta2="efectivo" aria-pressed="${cta==="efectivo"}">💵 Efectivo</button></div><label class="qdate"><span id="q-fl">${esc(dCorto(fecha))}</span><input type="date" id="q-fecha" value="${esc(fecha)}" aria-label="Fecha"></label></div>
   <div class="qopts">${bo||tp!=="g"?"":`<button data-opt="comp" aria-pressed="${comp}">👥 Compartido</button>`}<button data-opt="multi" aria-pressed="${multi}">↻ Apuntar varios</button>${multi&&n?`<span class="qcount">${n} apuntado${n>1?"s":""} · ${esc((nt<0?"−":"+")+fmt(Math.abs(nt)))}</span>`:""}</div>
-  <div class="kp">${["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Borrar":k}">${k}</button>`).join("")}</div>
   <button class="btn qsave" id="q-ok">${comp&&tp==="g"&&!bo?"Repartir":"Guardar"}</button>`);
-  const show=()=>{const e=$("q-amt");e.className="qamt"+(a?"":" zero");e.innerHTML=esc(a||"0")+"<span>€</span>";$("q-ok").classList.toggle("off",!(num(a)>0&&cat))};show();
+  const imp=$("q-imp");
+  const show=()=>{$("q-amt").classList.toggle("zero",!a);$("q-ok").classList.toggle("off",!(num(a)>0&&cat));if(!CSS.supports("field-sizing","content"))imp.style.width=Math.max(1,(a||"0").length+.3)+"ch"};show();
+  imp.oninput=()=>{let v=imp.value.replace(/\./g,",").replace(/[^\d,]/g,"");const k=v.indexOf(",");if(k>=0)v=v.slice(0,k+1)+v.slice(k+1).replace(/,/g,"").slice(0,2);v=v.replace(/^0+(?=\d)/,"").slice(0,9);if(v!==imp.value)imp.value=v;a=v;show();sv()};
+  imp.focus();
+  document.querySelectorAll("#sheet button").forEach(b=>b.addEventListener("pointerdown",e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")e.preventDefault()}));
+  $("q-nota").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("q-nota").blur()}};
   const selCat=(c,scroll)=>{cat=c;document.querySelectorAll("[data-qc]").forEach(x=>{x.setAttribute("aria-pressed",x.dataset.qc===c);if(scroll&&x.dataset.qc===c)x.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});show();sv()};
   if(cat){const x=document.querySelector(`[data-qc="${cat}"]`);if(x)x.scrollIntoView({inline:"center",block:"nearest"})}
-  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;
-   if(k==="⌫")a=a.slice(0,-1);else if(k===","){if(!a.includes(","))a=(a||"0")+","}else{const [i,d]=a.split(",");if(d!==undefined&&d.length>=2)return;if(d===undefined&&i.length>=6)return;a=(a==="0"?"":a)+k}show();sv()});
   document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{if(b.dataset.opt==="comp")comp=!comp;else{multi=!multi;try{localStorage.setItem("mf-multi",multi?"1":"0")}catch(e){}}draw()});
   $("q-nota").oninput=e=>{nota=e.target.value;if(!cat||autoC){const g=guessCat(tp,nota);if(g){autoC=true;selCat(g,true)}}sv()};
   $("q-fecha").onchange=$("q-fecha").oninput=e=>{fecha=e.target.value||today();$("q-fl").textContent=dCorto(fecha);sv()};
@@ -848,7 +854,7 @@ function sheetQuick(bo,st){st=st||{};let tp=st.tp||"g",a=st.a||"",cta=st.cta||"n
   document.querySelectorAll("[data-cta2]").forEach(b=>b.onclick=()=>{cta=b.dataset.cta2;sv();document.querySelectorAll("[data-cta2]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const x=fr[+b.dataset.fr];fin({t:x.t,cat:x.cat,imp:x.imp,nota:x.nota,cta:x.cta})});
   document.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>{autoC=false;selCat(b.dataset.qc)});
-  $("q-ok").onclick=()=>{const v=num(a),sh=e=>{e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake")};if(!(v>0)){sh($("q-amt"));return}if(!cat){sh(document.querySelector(".qcat"));return}
+  $("q-ok").onclick=()=>{const v=num(a),sh=e=>{e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake")};if(!(v>0)){sh($("q-amt"));imp.focus();return}if(!cat){sh(document.querySelector(".qcat"));return}
    const o={t:tp,cat,imp:Math.round(v*100)/100,nota:$("q-nota").value.trim(),fecha:$("q-fecha").value||today(),cta,bote:bo?bo.id:null};
    if(comp&&tp==="g"&&!bo){sheetComp(o,r=>fin(r))}else fin(o)};
  };draw()}
@@ -1038,6 +1044,7 @@ addEventListener("hashchange",()=>{if(location.hash==="#nuevo"){maybeQuick();ret
 addEventListener("error",e=>{try{banner("Algo ha fallado: "+esc(e.message||"error")+". Avísame con este texto.")}catch(_){}});
 addEventListener("unhandledrejection",e=>{try{banner("Algo ha fallado al guardar: "+esc((e.reason&&(e.reason.message||e.reason.code))||"error"))}catch(_){}});
 render();boot().then(maybeQuick);
+if(window.visualViewport){const vv=visualViewport,ov=$("ov"),fitV=()=>{ov.style.top=vv.offsetTop+"px";ov.style.height=vv.height+"px";ov.style.bottom="auto"};vv.addEventListener("resize",fitV);vv.addEventListener("scroll",fitV);fitV()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")maybeQuick()});
 }
 </script>
