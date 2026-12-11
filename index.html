@@ -307,6 +307,11 @@ button,a,input,label{touch-action:manipulation}
 .top>div:first-child{flex:1;min-width:0}.top small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes hoyIn{from{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.hoy{animation:none}}
+.dwrap{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:50px;border-radius:14px;background:var(--card);padding:0 14px;font-size:16px;overflow:hidden;cursor:pointer}
+.dwrap::before{content:"";flex:none;width:16px;height:16px;background:currentColor;opacity:.5;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.fld>.dwrap{display:flex;margin:0;font-size:16px;color:var(--ink)}
+.dwrap.empty .dtxt{color:var(--mute)}.dtxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwrap input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;margin:0;padding:0;border:0;cursor:pointer}
 @media(max-width:360px){.rings{grid-template-columns:1fr;justify-items:center}.rings>div{width:100%}}
 </style>
 </head>
@@ -702,7 +707,9 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-function open(h){$("sheet").innerHTML='<div class="grab"></div>'+h;$("ov").classList.add("on");document.body.style.overflow="hidden"}
+function open(h){$("sheet").innerHTML='<div class="grab"></div>'+h;$("ov").classList.add("on");document.body.style.overflow="hidden";wrapDates($("sheet"))}
+function dTxt(i){const v=i.value;if(!v)return i.type==="month"?"Sin fecha":"Elegir fecha";if(i.type==="month"){const [y,m]=v.split("-");return cap(MES[+m-1])+" "+y}return dCorto(v)}
+function wrapDates(root){root.querySelectorAll('input[type=date],input[type=month]').forEach(i=>{if(i.closest(".qdate,.dwrap"))return;const w=document.createElement("span");w.className="dwrap";const t=document.createElement("span");t.className="dtxt";i.parentNode.insertBefore(w,i);w.appendChild(t);w.appendChild(i);const up=()=>{t.textContent=dTxt(i);w.classList.toggle("empty",!i.value)};i.addEventListener("change",up);i.addEventListener("input",up);up()})}
 function close(){$("ov").classList.remove("on");document.body.style.overflow="";if(location.hash==="#nuevo")location.hash="inicio"}
 $("ov").addEventListener("click",e=>{if(e.target.id==="ov"||e.target.closest("[data-close]"))close()});
 const shHead=t=>`<div class="sh"><h3>${t}</h3><button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>`;
@@ -723,14 +730,22 @@ function sheetMov(m){
    if(m)applySaldo(m,-1);
    const o=m||{id:uid(),ts:Date.now()};Object.assign(o,{t:tp,cat,imp:Math.round(v*100)/100,fecha:$("f-fecha").value||today(),nota:$("f-nota").value.trim()});
    if(!m)S.movs.push(o);applySaldo(o,1);cur=mk(o.fecha);close();commit()};
-  if(m)$("f-del").onclick=()=>{applySaldo(m,-1);S.movs=S.movs.filter(x=>x!==m);lastDel={k:"mov",o:m};close();commit();toast("Movimiento eliminado")};
+  if(m)$("f-del").onclick=()=>{applySaldo(m,-1);boteLink(m,-1);S.movs=S.movs.filter(x=>x!==m);lastDel={k:"mov",o:m};close();commit();toast("Movimiento eliminado")};
  };draw()}
 /* registro rápido: importe en el teclado + toque en categoría = guardado */
 function frecuentes(tp){const lim=new Date();lim.setDate(lim.getDate()-90);const L=lim.toISOString().slice(0,10),g={};
  S.movs.filter(x=>x.t===tp&&x.fecha>=L).forEach(x=>{const k=x.cat+"|"+(x.nota||"").toLowerCase()+"|"+x.imp+"|"+(x.cta||"");(g[k]=g[k]||{n:0,x}).n++;if(x.fecha>g[k].x.fecha)g[k].x=x});
  return Object.values(g).filter(v=>v.n>=2).sort((a,b)=>b.n-a.n).slice(0,6).map(v=>v.x)}
 function guardaRapido(o){const m={id:uid(),ts:Date.now(),t:o.t,cat:o.cat,imp:o.imp,fecha:o.fecha||today(),nota:o.nota||"",cta:o.cta==="efectivo"?"efectivo":"nomina"};S.movs.push(m);applySaldo(m,1);cur=mk(m.fecha);lastDel={k:"add",o:m};close();commit();
- toast((m.t==="i"?"+":"−")+fmt(m.imp)+" · "+(m.nota||CAT[m.cat].n)+(m.cta==="efectivo"?" · efectivo":""));if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
+ toast((m.t==="i"?"+":"−")+fmt(m.imp)+" · "+(m.nota||CAT[m.cat].n)+(m.cta==="efectivo"?" · efectivo":""));if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+ if(m.t==="i"&&m.cat!=="nomina")setTimeout(()=>sheetExtra(m),350)}
+function boteLink(m,s){if(!m.bote)return;const b=S.botes.find(x=>x.id===m.bote);if(b)b.saved=Math.max(0,Math.round((b.saved+s*m.imp)*100)/100)}
+function sheetExtra(m){if(!S.movs.includes(m))return;
+ open(shHead("¿Lo apartas en un bote?")+`<p class="note" style="margin:-6px 4px 14px">Has apuntado <b>+${esc(fmt(m.imp))}</b> de ${esc(m.nota||CAT[m.cat].n)}. Al ser un extra, no cuenta en tus porcentajes.</p>
+ ${S.botes.length?`<div class="list">${S.botes.map((b,i)=>`<button class="row" data-xb="${esc(b.id)}"><div class="ico" style="--cc:${BCOL[i%6]}"><span class="emo">${esc(b.e)}</span></div><div class="t"><b>${esc(b.n)}</b><span>${esc(fmt0(b.saved))}${b.obj?" de "+esc(fmt0(b.obj)):""}</span></div><span class="mute">Añadir</span></button>`).join("")}</div>`:""}
+ <div class="gap"></div><button class="btn sec" id="x-new">+ Nuevo bote</button><div class="gap"></div><button class="btn sec" id="x-no" style="background:transparent;box-shadow:none;border:0">Ahora no</button>`);
+ document.querySelectorAll("[data-xb]").forEach(x=>x.onclick=()=>{m.bote=x.dataset.xb;boteLink(m,1);close();commit();toast("Añadido a "+(S.botes.find(b=>b.id===m.bote)||{}).n,true)});
+ $("x-new").onclick=()=>sheetBote(null,()=>sheetExtra(m));$("x-no").onclick=()=>close()}
 function sheetQuick(){let tp="g",a="",cta="nomina",nota="",fecha=today();
  const draw=()=>{const cats=tp==="g"?CG:CI,fr=frecuentes(tp);
   open(`<div class="sh"><div class="seg" style="flex:1;margin-right:10px"><button data-tp="g" aria-pressed="${tp==="g"}">Gasto</button><button data-tp="i" aria-pressed="${tp==="i"}">Ingreso</button></div><button class="ib" data-close aria-label="Cerrar">${ic("x")}</button></div>
@@ -761,7 +776,8 @@ function balM(m){return ingM(m)-gasM(m)-invM(m)}
 function nomM(m){return sum(movsM(m).filter(x=>x.cat==="nomina"),x=>x.imp)}
 function baseM(m){return nomM(m)||avg(nomM,m)}
 function ahoObj(m){return Math.round(baseM(m)*S.reparto.a)/100}
-function cierreM(m){return Math.round((balM(m)-ahoObj(m))*100)/100}
+function aBotes(m){return sum(movsM(m).filter(x=>x.bote),x=>x.imp)}
+function cierreM(m){return Math.round((balM(m)-ahoObj(m)-aBotes(m))*100)/100}
 function pendCierre(){const t=mk(today());const ms=[...new Set(S.movs.map(x=>mk(x.fecha)))].filter(m=>m<t&&!S.cierres[m]).sort();return ms[0]||null}
 function renderCierre(){const m=pendCierre(),el=$("i-cierre");
  if(!m){el.innerHTML=S.deuda>0.5?`<div class="card debt"><span>Pendiente de recuperar</span><b>${esc(fmt0(S.deuda))}</b></div>`:"";return}
@@ -791,7 +807,7 @@ function resumenC(m){const R=S.reparto,bs=baseM(m),ex=ingM(m)-nomM(m),lg=bs*R.g/
  return`<div class="kv"><span>Sueldo</span><b>${esc(fmt(nomM(m)))}</b></div>${ex?`<div class="kv"><span>Ingresos extra</span><b>${d(ex)}</b></div>`:""}
  <div class="kv"><span>Gastos <small class="mute">de ${esc(fmt0(lg))}</small></span><b>${esc(fmt(g))} · ${d(lg-g)}</b></div>
  <div class="kv"><span>Inversión <small class="mute">de ${esc(fmt0(li))}</small></span><b>${esc(fmt(iv))} · ${d(li-iv)}</b></div>
- <div class="kv"><span>Ahorro ${R.a} % apartado</span><b>${esc(fmt(ahoObj(m)))}</b></div>`}
+ <div class="kv"><span>Ahorro ${R.a} % apartado</span><b>${esc(fmt(ahoObj(m)))}</b></div>${aBotes(m)?`<div class="kv"><span>Extras ya en botes</span><b>${esc(fmt(aBotes(m)))}</b></div>`:""}`}
 function resumenM(m){return`<div class="kv"><span>Ingresos</span><b>${esc(fmt(ingM(m)))}</b></div><div class="kv"><span>Gastos</span><b>${esc(fmt(gasM(m)))}</b></div><div class="kv"><span>Invertido</span><b>${esc(fmt(invM(m)))}</b></div>`}
 function renderBotes(){const el=$("i-botes");
  el.innerHTML=`<div class="ch"><h2>Tus botes</h2><button class="mute" id="b-nbote">+ Nuevo</button></div>`+(S.botes.length?`<div class="botes">${S.botes.map((b,i)=>{const c=BCOL[i%6],f=b.obj?Math.min(1,b.saved/b.obj):0,falta=Math.max(0,(b.obj||0)-b.saved);let pm="";if(b.fecha&&falta>0){const [y,mo]=b.fecha.split("-").map(Number),[ty,tm]=today().split("-").map(Number),n=Math.max(1,(y-ty)*12+(mo-tm));pm=fmt0(falta/n)+"/mes"}
@@ -885,7 +901,7 @@ function ejemplo(){const o=def();o.ejemplo=true;const t=today(),r=(a,b)=>Math.ro
  [3,2,1].forEach((k,i)=>o.hist[addM(mk(t),-k)]=4900+i*420);return o}
 
 let tt=null;function toast(t,noUndo){$("toast-t").textContent=t;$("toast-u").style.display=noUndo?"none":"";$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),4500)}
-$("toast-u").onclick=()=>{if(!lastDel)return;if(lastDel.k==="add"){const m=lastDel.o;applySaldo(m,-1);S.movs=S.movs.filter(x=>x!==m)}else if(lastDel.k==="mov"){S.movs.push(lastDel.o);applySaldo(lastDel.o,1)}else{S.inv[lastDel.a].ap.push(lastDel.o);if(lastDel.o.desc)S.cuentas.nomina.saldo-=lastDel.o.imp}lastDel=null;$("toast").classList.remove("on");commit()};
+$("toast-u").onclick=()=>{if(!lastDel)return;if(lastDel.k==="add"){const m=lastDel.o;applySaldo(m,-1);boteLink(m,-1);S.movs=S.movs.filter(x=>x!==m)}else if(lastDel.k==="mov"){S.movs.push(lastDel.o);applySaldo(lastDel.o,1);boteLink(lastDel.o,1)}else{S.inv[lastDel.a].ap.push(lastDel.o);if(lastDel.o.desc)S.cuentas.nomina.saldo-=lastDel.o.imp}lastDel=null;$("toast").classList.remove("on");commit()};
 
 /* ---------- eventos ---------- */
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.closest("#sheet"))return;
