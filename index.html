@@ -459,7 +459,7 @@ const ingM=m=>sum(movsM(m).filter(x=>x.t==="i"),x=>x.imp);
 const gasM=m=>sum(movsM(m).filter(x=>x.t==="g"),x=>x.imp);
 const invM=m=>sum(Object.values(S.inv).flatMap(a=>a.ap).filter(a=>mk(a.fecha)===m),a=>a.imp);
 function avg(f,m){const v=[1,2,3].map(k=>f(addM(m,-k))).filter(x=>x>0);return v.length?sum(v,x=>x)/v.length:0}
-function pos(k){const a=S.inv[k];const uds=sum(a.ap,x=>x.uds),ap=sum(a.ap,x=>x.imp),val=uds*(a.precio||0);return{uds,ap,val,gan:val-ap,r:ap?((val-ap)/ap)*100:NaN}}
+function pos(k){const a=S.inv[k],L=a.ap.filter(x=>!x.mes);const uds=sum(L,x=>x.uds),ap=sum(L,x=>x.imp),val=uds*(a.precio||0);return{uds,ap,val,gan:val-ap,r:ap?((val-ap)/ap)*100:NaN}}
 function invTot(){return Object.keys(AS).reduce((o,k)=>{const p=pos(k);o.ap+=p.ap;o.val+=p.val;return o},{ap:0,val:0})}
 const liq=()=>(S.cuentas.nomina.saldo||0)+(S.cuentas.tr.saldo||0)+(S.cuentas.efectivo.saldo||0);
 const patri=()=>liq()+invTot().val;
@@ -810,7 +810,7 @@ function sheetPos(k){const a=S.inv[k],A=AS[k],p=pos(k);
   <label class="fld"><span>o el valor total de tu posición (€)</span><input id="p-val" inputmode="decimal" placeholder="${esc(p.val?String(Math.round(p.val)):"")}"></label>
   <div class="gap"></div><button class="btn sec" id="p-ok">Guardar precio</button>
   <p class="note">Consulta el precio en <a href="${A.url}" target="_blank" rel="noopener">${A.src}</a>. ${k==="btc"?"El precio de Bitcoin se actualiza solo al abrir la app.":"El precio de los fondos se actualiza a mano."}</p></div>
- ${a.ap.length?`<div class="day"><span style="color:var(--ink);font-weight:600">Aportaciones</span><span>${a.ap.length}</span></div><div class="list">${a.ap.slice().sort((x,y)=>y.fecha.localeCompare(x.fecha)).map(x=>`<div class="row"><div class="t"><b>${esc(fmt(x.imp))}</b><span>${esc((x.init?"Posición inicial":dFmt(x.fecha))+" · "+fmtU(x.uds,k)+" a "+fmtP(x.imp/x.uds,k))}</span></div><button class="ib" data-delap="${esc(x.id)}" aria-label="Eliminar aportación" style="background:var(--chip)">${ic("x")}</button></div>`).join("")}</div>`:""}`);
+ ${a.ap.length?`<div class="day"><span style="color:var(--ink);font-weight:600">Aportaciones</span><span>${a.ap.length}</span></div><div class="list">${a.ap.slice().sort((x,y)=>y.fecha.localeCompare(x.fecha)).map(x=>`<div class="row"><div class="t"><b>${esc(fmt(x.imp))}</b><span>${esc((x.init?"Posición inicial":dFmt(x.fecha))+(x.mes?" · solo registro del mes":" · "+fmtU(x.uds,k)+" a "+fmtP(x.imp/x.uds,k)))}</span></div><button class="ib" data-delap="${esc(x.id)}" aria-label="Eliminar aportación" style="background:var(--chip)">${ic("x")}</button></div>`).join("")}</div>`:""}`);
  $("a-ok").onclick=()=>{const imp=num($("a-imp").value),pre=num($("a-pre").value);if(!(imp>0&&pre>0)){$("a-imp").focus();return}
   const f=$("a-fecha").value||today(),d=$("a-desc").checked;a.ap.push({id:uid(),fecha:f,imp,uds:imp/pre,desc:d});
   if(!a.pf||f>=a.pf){a.precio=pre;a.pf=f}if(d)S.cuentas.nomina.saldo=Math.round((S.cuentas.nomina.saldo-imp)*100)/100;close();commit()};
