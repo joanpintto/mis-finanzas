@@ -311,6 +311,7 @@ button,a,input,label{touch-action:manipulation}
 .dwrap::before{content:"";flex:none;width:16px;height:16px;background:currentColor;opacity:.5;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat}
 .fld>.dwrap{display:flex;margin:0;font-size:16px;color:var(--ink)}
 .ptot{font-size:13px;color:var(--mute);margin:-2px 0 6px;font-variant-numeric:tabular-nums}.ptot span{color:var(--ink);opacity:.75}
+.bomin{flex:1;min-width:0;height:44px;border-radius:12px;background:var(--chip);border:1px solid var(--rim);padding:0 12px;font-size:16px;color:var(--ink)}
 .btag{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--chip);border:1px solid var(--rim)}
 .bsum .bb{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin:2px 0 10px}.bsum .bb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c9b8ff,#7c5cff);box-shadow:0 0 10px #7c5cff80}
 details.bedit summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}details.bedit summary::after{content:"›";transform:rotate(90deg);opacity:.5}details.bedit[open] summary{margin-bottom:10px}
@@ -486,6 +487,7 @@ function pos(k){const a=S.inv[k],L=a.ap.filter(x=>!x.mes);const uds=sum(L,x=>x.u
 function invTot(){return Object.keys(AS).reduce((o,k)=>{const p=pos(k);o.ap+=p.ap;o.val+=p.val;return o},{ap:0,val:0})}
 const liq=()=>(S.cuentas.nomina.saldo||0)+(S.cuentas.tr.saldo||0)+(S.cuentas.efectivo.saldo||0);
 const patri=()=>liq()+invTot().val;
+const resv=c=>sum((S.botes||[]).filter(b=>!b.fin),b=>c==="efectivo"?Math.min(b.ef||0,b.saved):b.saved-Math.min(b.ef||0,b.saved));
 const enBotes=()=>sum((S.botes||[]).filter(b=>!b.fin),b=>b.saved||0);
 
 /* ---------- guardado ---------- */
@@ -658,9 +660,9 @@ function render(){
  $("p-var").innerHTML=prev&&S.hist[prev]?(()=>{const d=pt-S.hist[prev];return`<span class="pill ${d>=0?"pos":"neg"}">${d>=0?"+":"−"}${esc(fmt0(Math.abs(d)))} vs ${esc(mName(prev))}</span>`})():'';
  $("p-comp").innerHTML=distBar([["Cuenta nómina",S.cuentas.nomina.saldo,"#94a3b8"],["Trade Republic",S.cuentas.tr.saldo,"#16c784"],["Efectivo",S.cuentas.efectivo.saldo,"#eab308"],["Fondos",pos("nq").val+pos("em").val,"#7c5cff"],["Bitcoin",pos("btc").val,"#f7931a"]],pt,"Ajusta el saldo de tus cuentas para empezar.");
  const tae=num(S.cuentas.tr.tae);
- $("p-cuentas").innerHTML=`<button class="row" data-cta="nomina"><div class="ico">${ic("bank")}</div><div class="t"><b>Cuenta nómina</b><span>Cuenta corriente</span></div><div class="v">${esc(fmt(S.cuentas.nomina.saldo))}</div></button>`+
+ $("p-cuentas").innerHTML=`<button class="row" data-cta="nomina"><div class="ico">${ic("bank")}</div><div class="t"><b>Cuenta nómina</b><span>${resv("nomina")?"En botes "+esc(fmt(resv("nomina")))+" · libre "+esc(fmt(S.cuentas.nomina.saldo-resv("nomina"))):"Cuenta corriente"}</span></div><div class="v">${esc(fmt(S.cuentas.nomina.saldo))}</div></button>`+
   `<button class="row" data-cta="tr"><div class="ico">${ic("pig")}</div><div class="t"><b>Trade Republic</b><span>${tae?esc("Remunerada al "+String(tae).replace(".",",")+" % · ~"+fmt(S.cuentas.tr.saldo*tae/100/12)+"/mes"):"Cuenta remunerada · añade tu TAE"}</span></div><div class="v">${esc(fmt(S.cuentas.tr.saldo))}</div></button>`+
-  `<button class="row" data-cta="efectivo"><div class="ico" style="--cc:#eab308">${ic("cash")}</div><div class="t"><b>Efectivo</b><span>En la cartera</span></div><div class="v">${esc(fmt(S.cuentas.efectivo.saldo))}</div></button>`;
+  `<button class="row" data-cta="efectivo"><div class="ico" style="--cc:#eab308">${ic("cash")}</div><div class="t"><b>Efectivo</b><span>${resv("efectivo")?"En botes "+esc(fmt(resv("efectivo")))+" · libre "+esc(fmt(S.cuentas.efectivo.saldo-resv("efectivo"))):"En la cartera"}</span></div><div class="v">${esc(fmt(S.cuentas.efectivo.saldo))}</div></button>`;
  const g3=avg(gasM,mk(t))||gasM(mk(t)),meses=g3?liq()/g3:0;
  $("p-emerg").innerHTML=`<div class="ch"><h2>Fondo de emergencia</h2><span>${g3?"gasto medio "+esc(fmt0(g3))+"/mes":""}</span></div>`+(g3?`<div class="big" style="font-size:34px;margin:0">${meses.toFixed(1).replace(".",",")} <span class="mute" style="font-size:16px;font-weight:500">meses cubiertos</span></div><div class="bar"><i style="width:${Math.min(100,meses/6*100).toFixed(1)}%"></i></div><div class="mute">Tu liquidez cubre ${meses.toFixed(1).replace(".",",")} meses de gastos. Barra completa = 6 meses.</div>`:'<div class="mute">Aparecerá cuando tengas gastos apuntados.</div>');
  drawPatri();
@@ -746,8 +748,9 @@ function guardaRapido(o){const m={id:uid(),ts:Date.now(),t:o.t,cat:o.cat,imp:o.i
  toast((m.t==="i"?"+":"−")+fmt(m.imp)+" · "+(m.nota||CAT[m.cat].n)+(m.over?" · "+fmt(m.over)+" fuera del bote":m.cta==="efectivo"?" · efectivo":""));if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
  if(m.bote){const b=S.botes.find(x=>x.id===m.bote);if(b)setTimeout(()=>sheetBote(b),300)}else if(m.t==="i"&&m.cat!=="nomina")setTimeout(()=>sheetExtra(m),350)}
 function boteLink(m,s){if(!m.bote)return;const b=S.botes.find(x=>x.id===m.bote);const r=v=>Math.round(v*100)/100;
- if(m.t==="g"){if(!b){if(s>0)m.over=m.imp;return}if(s>0){const take=Math.min(m.imp,Math.max(0,b.saved));b.saved=r(b.saved-take);m.over=r(m.imp-take)}else b.saved=r(b.saved+m.imp-(m.over||0));return}
- if(b)b.saved=Math.max(0,r(b.saved+s*m.imp))}
+ const ce=m.cta==="efectivo";
+ if(m.t==="g"){if(!b){if(s>0)m.over=m.imp;return}if(s>0){const take=Math.min(m.imp,Math.max(0,b.saved));b.saved=r(b.saved-take);m.over=r(m.imp-take);b.ef=ce?Math.max(0,r((b.ef||0)-take)):Math.min(b.ef||0,b.saved)}else{const back=r(m.imp-(m.over||0));b.saved=r(b.saved+back);if(ce)b.ef=r((b.ef||0)+back)}return}
+ if(b){b.saved=Math.max(0,r(b.saved+s*m.imp));if(ce)b.ef=Math.max(0,r((b.ef||0)+s*m.imp));b.ef=Math.min(b.ef||0,b.saved)}}
 function sheetExtra(m){if(!S.movs.includes(m))return;
  open(shHead("¿Lo apartas en un bote?")+`<p class="note" style="margin:-6px 4px 14px">Has apuntado <b>+${esc(fmt(m.imp))}</b> de ${esc(m.nota||CAT[m.cat].n)}. Al ser un extra, no cuenta en tus porcentajes.</p>
  ${S.botes.some(x=>!x.fin)?`<div class="list">${S.botes.filter(x=>!x.fin).map((b,i)=>`<button class="row" data-xb="${esc(b.id)}"><div class="ico" style="--cc:${BCOL[i%6]}"><span class="emo">${esc(b.e)}</span></div><div class="t"><b>${esc(b.n)}</b><span>${esc(fmt0(b.saved))}${b.obj?" de "+esc(fmt0(b.obj)):""}</span></div><span class="mute">Añadir</span></button>`).join("")}</div>`:""}
@@ -834,15 +837,18 @@ function sheetBote(b,after){let e=b?b.e:BEMO[0];
  else{const G=gastosB(b),gt=sum(G,x=>x.imp),ov=sum(G,x=>x.over||0),tot=b.saved+gt-ov,f=tot?Math.min(1,(gt-ov)/tot):0;
   open(shHead(esc(b.e)+" "+esc(b.n))+`<div class="card bsum" style="margin-top:0"><div class="lab">Disponible</div><div class="big" style="margin:2px 0 10px">${heroNum(b.saved)}</div>
   ${gt?`<div class="bb"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv"><span>Gastado</span><b>${esc(fmt(gt))}</b></div>${ov?`<div class="kv"><span>Por encima del bote <small class="mute">(cuenta en tus gastos del mes)</small></span><b style="color:var(--neg)">${esc(fmt(ov))}</b></div>`:""}`:b.obj?`<div class="mute" style="font-size:13px">Objetivo ${esc(fmt0(b.obj))}</div>`:""}
-  <div class="two" style="margin-top:14px"><button class="btn" id="bo-g">+ Gasto</button><button class="btn sec" id="bo-mv">Mover dinero</button></div>
-  <div id="bo-mvw" hidden><label class="fld"><span>Importe (€)</span><input id="bo-m" inputmode="decimal" placeholder="50"></label><div class="two" style="margin-top:12px"><button class="btn sec" id="bo-add">Añadir</button><button class="btn sec" id="bo-sub">Retirar</button></div></div></div>
+  ${b.ef?`<div class="mute" style="font-size:13px;margin-top:6px">💳 Tarjeta ${esc(fmt(b.saved-b.ef))} · 💵 Efectivo ${esc(fmt(b.ef))}</div>`:""}
+  <div class="gap"></div><button class="btn" id="bo-g">+ Apuntar gasto</button></div>
+  <div class="card"><div class="ch"><h2>Añadir o retirar dinero</h2></div>
+  <div class="qrow" style="margin:0 0 10px"><input id="bo-m" class="bomin" inputmode="decimal" placeholder="Importe €"><div class="seg" style="padding:3px;flex:none"><button data-bc="nomina" aria-pressed="${bcta==="nomina"}" style="height:32px;font-size:13px;padding:0 12px">Tarjeta</button><button data-bc="efectivo" aria-pressed="${bcta==="efectivo"}" style="height:32px;font-size:13px;padding:0 12px">Efectivo</button></div></div>
+  <div class="two"><button class="btn sec" id="bo-add">+ Añadir</button><button class="btn sec" id="bo-sub">− Retirar</button></div></div>
   ${G.length?`<div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">Gastos</span><span class="mute">${G.length}</span></div><div class="list">${G.map(mrow).join("")}</div>`:`<p class="note">Apunta aquí los gastos de este bote (p. ej. del viaje): salen del bote y no de tu presupuesto del mes. Si te pasas, el exceso sí cuenta como gasto del mes.</p>`}
   ${b.saved>0||G.length?`<div class="gap"></div><button class="btn sec" id="bo-fin">${G.length?"Terminar y repartir lo que sobra":"Usar el dinero de este bote"}</button>`:""}
   <details class="card bedit"><summary>Editar bote</summary>${form}</details>
   <div class="gap"></div><button class="btn dan" id="bo-del">Eliminar bote</button>`);
   $("bo-g").onclick=()=>sheetQuick(b);
-  $("bo-mv").onclick=()=>{const w=$("bo-mvw");w.hidden=!w.hidden;if(!w.hidden)$("bo-m").focus()};
-  const mv=s=>{const v=num($("bo-m").value);if(!(v>0))return;b.saved=Math.max(0,Math.round((b.saved+s*v)*100)/100);commit();sheetBote(b)};$("bo-add").onclick=()=>mv(1);$("bo-sub").onclick=()=>mv(-1);
+  document.querySelectorAll("[data-bc]").forEach(x=>x.onclick=()=>{bcta=x.dataset.bc;document.querySelectorAll("[data-bc]").forEach(y=>y.setAttribute("aria-pressed",y===x))});
+  const mv=s=>{const v=num($("bo-m").value);if(!(v>0)){$("bo-m").focus();return}boteLink({bote:b.id,t:"i",imp:Math.round(v*100)/100,cta:bcta},s);commit();sheetBote(b);toast((s>0?"+":"−")+fmt(v)+(bcta==="efectivo"?" en efectivo":"")+" · "+b.n,true)};$("bo-add").onclick=()=>mv(1);$("bo-sub").onclick=()=>mv(-1);
   if($("bo-fin"))$("bo-fin").onclick=()=>sheetFin(b);
   document.querySelectorAll("#sheet [data-mov]").forEach(x=>x.onclick=()=>sheetMov(S.movs.find(m=>m.id===x.dataset.mov)));
   $("bo-del").onclick=()=>{if(b.saved>0&&!confirmDel){confirmDel=true;$("bo-del").textContent="Toca otra vez: el dinero vuelve a libre";return}confirmDel=false;S.botes=S.botes.filter(x=>x!==b);close();commit()}}
@@ -851,18 +857,18 @@ function sheetBote(b,after){let e=b?b.e:BEMO[0];
  $("bo-ok").onclick=()=>{const n=$("bo-n").value.trim();if(!n){$("bo-n").focus();return}const o=num($("bo-o").value),f=$("bo-f").value||"";
   if(b)Object.assign(b,{n,e,obj:o>0?o:0,fecha:f});else S.botes.push({id:uid(),n,e,obj:o>0?o:0,fecha:f,saved:Math.max(0,num($("bo-s").value))});
   close();commit();if(after)after()}}
-let confirmDel=false;
+let confirmDel=false,bcta="nomina";
 function sheetFin(b){const G=gastosB(b),gt=sum(G,x=>x.imp),s=Math.round(b.saved*100)/100,otros=S.botes.filter(x=>x!==b&&!x.fin);
- const fin=(msg)=>{b.saved=0;b.fin=true;close();commit();toast(msg,true)};
+ const ef=Math.min(b.ef||0,s),fin=(msg)=>{b.saved=0;b.ef=0;b.fin=true;close();commit();toast(msg,true)};
  open(shHead("Terminar "+esc(b.n))+`<div class="card" style="margin-top:0">${G.length?`<div class="kv"><span>Has gastado</span><b>${esc(fmt(gt))}</b></div>`:""}<div class="kv"><span>${G.length?"Te sobra":"Hay en el bote"}</span><b class="in">${esc(fmt(s))}</b></div></div>
  ${s>0?`<div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">¿Qué hacemos con ${esc(fmt(s))}?</span></div><div class="list">
-  <button class="row" id="fn-tr"><div class="ico" style="--cc:#16c784"><span class="emo">🏦</span></div><div class="t"><b>Pasar a Trade Republic</b><span>Se mueve de tu cuenta nómina a TR</span></div></button>
+  <button class="row" id="fn-tr"><div class="ico" style="--cc:#16c784"><span class="emo">🏦</span></div><div class="t"><b>Pasar a Trade Republic</b><span>${ef?"Tarjeta y efectivo pasan a TR":"Se mueve de tu cuenta nómina a TR"}</span></div></button>
   <button class="row" id="fn-lib"><div class="ico" style="--cc:#94a3b8"><span class="emo">💶</span></div><div class="t"><b>Dejarlo como ahorro libre</b><span>Se queda en tus cuentas, sin reservar</span></div></button>
   ${otros.map((o,i)=>`<button class="row" data-fo="${esc(o.id)}"><div class="ico" style="--cc:${BCOL[S.botes.indexOf(o)%6]}"><span class="emo">${esc(o.e)}</span></div><div class="t"><b>Mover a ${esc(o.n)}</b><span>${esc(fmt0(o.saved))}${o.obj?" de "+esc(fmt0(o.obj)):""}</span></div></button>`).join("")}</div>
   <p class="note">El bote se archiva y sus gastos siguen en Movimientos.</p>`:`<div class="gap"></div><button class="btn" id="fn-ok">Terminar bote</button>`}`);
- if(s>0){$("fn-tr").onclick=()=>{S.cuentas.nomina.saldo=Math.round((S.cuentas.nomina.saldo-s)*100)/100;S.cuentas.tr.saldo=Math.round((S.cuentas.tr.saldo+s)*100)/100;fin(fmt(s)+" a Trade Republic")};
+ if(s>0){$("fn-tr").onclick=()=>{S.cuentas.nomina.saldo=Math.round((S.cuentas.nomina.saldo-(s-ef))*100)/100;S.cuentas.efectivo.saldo=Math.round((S.cuentas.efectivo.saldo-ef)*100)/100;S.cuentas.tr.saldo=Math.round((S.cuentas.tr.saldo+s)*100)/100;fin(fmt(s)+" a Trade Republic")};
   $("fn-lib").onclick=()=>fin(fmt(s)+" vuelve a libre");
-  document.querySelectorAll("[data-fo]").forEach(x=>x.onclick=()=>{const o=S.botes.find(y=>y.id===x.dataset.fo);o.saved=Math.round((o.saved+s)*100)/100;fin(fmt(s)+" a "+o.n)})}
+  document.querySelectorAll("[data-fo]").forEach(x=>x.onclick=()=>{const o=S.botes.find(y=>y.id===x.dataset.fo);o.saved=Math.round((o.saved+s)*100)/100;o.ef=Math.round(((o.ef||0)+ef)*100)/100;fin(fmt(s)+" a "+o.n)})}
  else $("fn-ok").onclick=()=>fin(b.n+" terminado")}
 function applySaldo(m,s){const c=S.cuentas[m.cta==="efectivo"?"efectivo":"nomina"];c.saldo=Math.round(((c.saldo||0)+s*(m.t==="i"?m.imp:-m.imp))*100)/100}
 
