@@ -600,7 +600,7 @@ function render(){
  $("i-liq").textContent=fmt0(liq());$("i-cart").textContent=fmt0(IT.val);$("i-ah").textContent=(ah>=0?"+":"−")+fmt0(Math.abs(ah));
  // anillos del reparto
  const a3=avg(nomM,cur),base=baseM(cur),R=S.reparto;
- const carg=cargoM(cur),lim=Math.max(0,base*R.g/100-carg),tgI=base*R.i/100,tgA=base*R.a/100,libre=ing-gas-inv;
+ const carg=cargoM(cur),lim=Math.max(0,base*R.g/100-carg),tgI=base*R.i/100,tgA=base*R.a/100,totAho=ing-gas-inv,XL0=extraLibre(cur),libre=nomM(cur)-gas-inv+Math.min(XL0.ov,Math.max(0,XL0.ex-XL0.ab));
  const RG=[["Gastos",gas,lim,"var(--c-gas)",R.g,lim-gas>=0?"Puedes gastar "+fmt0(lim-gas)+" más":"Te has pasado "+fmt0(gas-lim)],
   ["Inversión",inv,tgI,"var(--c-inv)",R.i,inv>=tgI?"Objetivo cumplido"+(inv-tgI>=1?" (+"+fmt0(inv-tgI)+")":""):"Te faltan "+fmt0(tgI-inv)+" por invertir"],
   ["Ahorro",Math.max(0,libre),tgA,"var(--c-aho)",R.a,libre>=tgA?"Objetivo superado"+(libre-tgA>=1?" en "+fmt0(libre-tgA):""):"Te faltan "+fmt0(tgA-Math.max(0,libre))+" por ahorrar"]];
@@ -625,7 +625,8 @@ function render(){
   return`<div class="bl"><div class="bh"><span><i class="dot" style="background:${c2}"></i>${n}</span><b>${esc(fmt0(v))}<span> / ${esc(fmt0(obj))}</span></b></div>
   <div class="bt" style="background:linear-gradient(90deg,rgba(${rgb},.11) 0 ${g}%,rgba(${rgb},.04) ${g}% 100%)">${v<obj?`<em style="left:${w.toFixed(1)}%;width:${(g-w).toFixed(1)}%;background:repeating-linear-gradient(135deg,rgba(${rgb},.55) 0 2px,transparent 2px 5px)"></em>`:""}<i style="width:${w.toFixed(1)}%;background:linear-gradient(90deg,${c1},${c2});box-shadow:0 0 12px rgba(${rgb},.55),0 3px 8px -3px ${c2}"></i><u style="left:${g}%"></u></div>
   <div class="bs"><span class="${ok?"okc":""}" style="${ok?"":"color:"+c2}">${esc(txt)}</span><span>${obj?Math.round(v/obj*100):0} % del objetivo</span></div></div>`};
- const XL=extraLibre(cur);$("i-xl").innerHTML=XL.ex>0.004?`<div class="xl" role="button" tabindex="0" id="xl-b"><div><b>Extra libre</b><span>Extras ${esc(fmt0(XL.ex))}${XL.ab?" · en botes "+esc(fmt0(XL.ab)):""}${XL.ov?" · cubre exceso de gastos "+esc(fmt0(XL.ov)):""}</span></div><b class="in">${esc(fmt(XL.lib))} ›</b></div>`:"";if($("xl-b"))$("xl-b").onclick=()=>sheetXL(cur);
+ const XL=extraLibre(cur);const totL=`<p class="note" style="margin:10px 2px 0">Ahorro total del mes, con extras: <b style="color:var(--ink)">${esc(fmt0(Math.max(0,totAho)))}</b>${ing?" · "+Math.round(Math.max(0,totAho)/ing*100)+" % de todo lo cobrado":""}</p>`;
+ $("i-xl").innerHTML=(XL.ex>0.004?totL:"")+(XL.ex>0.004?`<div class="xl" role="button" tabindex="0" id="xl-b"><div><b>Extra libre</b><span>Extras ${esc(fmt0(XL.ex))}${XL.ab?" · en botes "+esc(fmt0(XL.ab)):""}${XL.ov?" · cubre exceso de gastos "+esc(fmt0(XL.ov)):""}</span></div><b class="in">${esc(fmt(XL.lib))} ›</b></div>`:"");if($("xl-b"))$("xl-b").onclick=()=>sheetXL(cur);
  $("i-mini").innerHTML=base?bl("Inversión",inv,tgI,"#e2dcff","#6a45ff","106,69,255",inv>=tgI,inv>=tgI?"Objetivo cumplido":"Faltan "+fmt0(tgI-inv))+bl("Ahorro",Math.max(0,libre),tgA,"#d3f8e6","#0fb874","15,184,116",libre>=tgA,libre>=tgA?"+"+fmt0(libre-tgA)+" sobre el objetivo":"Faltan "+fmt0(tgA-Math.max(0,libre))):"";
  // reparto del ingreso: real vs objetivo
  const B=Math.max(base,gas+inv),seg=[["Gastado",gas,"linear-gradient(90deg,#ffb39c,#ff5a36)"],["Invertido",inv,"linear-gradient(90deg,#b3a6ff,#6a45ff)"],["Ahorrado",Math.max(0,libre),"linear-gradient(90deg,#6ff0b4,#0fb874)"]];
@@ -760,7 +761,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261217.1113";let lockY=null;
+const BUILD="20261217.1721";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
