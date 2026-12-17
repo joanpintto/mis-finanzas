@@ -615,7 +615,7 @@ function render(){
   ${!over&&lim?hatchArc(fg):""}
   ${fg>0?`<defs><linearGradient id="gF" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="${Math.max(60,120+100*Math.cos(Math.PI*(1-fg))).toFixed(1)}" y2="0"><stop offset="0" stop-color="${over?"#f87171":"#ff9f85"}"/><stop offset="1" stop-color="${over?"#dc2626":"#ff5a36"}"/></linearGradient><filter id="glw" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path class="arc" d="M20 122A100 100 0 0 1 220 122" fill="none" stroke="url(#gF)" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${(fg*100).toFixed(1)} 100" filter="url(#glw)"/>`:""}
   ${isCurM?`<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`:""}
-  </svg><div class="gc"><span class="gl">${over?"Te has pasado":"Puedes gastar"}</span><b style="${over?"color:var(--neg)":""}">${esc(fmt0(Math.abs(lim-gas)))}</b><span class="gl">de ${esc(fmt0(lim))} · gastado ${esc(fmt0(gas))}</span>${Math.abs(falta)>=0.01?`<span class="gl" style="font-size:11.5px">Incluye ${falta>0?"−":"+"}${esc(fmt(Math.abs(falta)))} para cuadrar con el banco</span>`:""}</div>
+  </svg><div class="gc"><span class="gl">${over?"Te has pasado":"Puedes gastar"}</span><b style="${over?"color:var(--neg)":""}">${esc(fmt0(Math.abs(lim-gas)))}</b><span class="gl">de ${esc(fmt0(lim))} · gastado ${esc(fmt0(gas))}</span></div>
   <div class="gends"><span>0 €</span><span>${esc(fmt0(lim))}</span></div></div>
   ${isCurM&&lim?`<div class="pace ${gas<=pace?"ok":"warn"}"><i></i>${gas<=pace?"Vas "+esc(fmt0(pace-gas))+" por debajo de tu ritmo":"Vas "+esc(fmt0(gas-pace))+" por encima de tu ritmo"}</div>${+t.slice(8)>=3?`<div class="fc">Previsión a fin de mes <b style="${proj>lim?"color:var(--neg)":""}">${esc(fmt0(proj))}</b>${proj>lim?` <span class="neg2">+${esc(fmt0(proj-lim))} sobre el límite</span>`:` <span class="ok2">dentro del límite</span>`}</div>`:""}`:""}`
   :'<div class="mute">Apunta tu nómina con el botón + y verás tu presupuesto.</div>';
@@ -762,7 +762,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261217.1753";let lockY=null;
+const BUILD="20261217.1757";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
