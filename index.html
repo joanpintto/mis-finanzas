@@ -625,7 +625,7 @@ function render(){
   return`<div class="bl"><div class="bh"><span><i class="dot" style="background:${c2}"></i>${n}</span><b>${esc(fmt0(v))}<span> / ${esc(fmt0(obj))}</span></b></div>
   <div class="bt" style="background:linear-gradient(90deg,rgba(${rgb},.11) 0 ${g}%,rgba(${rgb},.04) ${g}% 100%)">${v<obj?`<em style="left:${w.toFixed(1)}%;width:${(g-w).toFixed(1)}%;background:repeating-linear-gradient(135deg,rgba(${rgb},.55) 0 2px,transparent 2px 5px)"></em>`:""}<i style="width:${w.toFixed(1)}%;background:linear-gradient(90deg,${c1},${c2});box-shadow:0 0 12px rgba(${rgb},.55),0 3px 8px -3px ${c2}"></i><u style="left:${g}%"></u></div>
   <div class="bs"><span class="${ok?"okc":""}" style="${ok?"":"color:"+c2}">${esc(txt)}</span><span>${obj?Math.round(v/obj*100):0} % del objetivo</span></div></div>`};
- const XL=extraLibre(cur);$("i-xl").innerHTML=XL.ex>0.004?`<div class="xl"><div><b>Extra libre</b><span>Extras ${esc(fmt0(XL.ex))}${XL.ab?" · en botes "+esc(fmt0(XL.ab)):""}${XL.ov?" · cubre exceso de gastos "+esc(fmt0(XL.ov)):""}</span></div><b class="in">${esc(fmt(XL.lib))}</b></div>`:"";
+ const XL=extraLibre(cur);$("i-xl").innerHTML=XL.ex>0.004?`<div class="xl" role="button" tabindex="0" id="xl-b"><div><b>Extra libre</b><span>Extras ${esc(fmt0(XL.ex))}${XL.ab?" · en botes "+esc(fmt0(XL.ab)):""}${XL.ov?" · cubre exceso de gastos "+esc(fmt0(XL.ov)):""}</span></div><b class="in">${esc(fmt(XL.lib))} ›</b></div>`:"";if($("xl-b"))$("xl-b").onclick=()=>sheetXL(cur);
  $("i-mini").innerHTML=base?bl("Inversión",inv,tgI,"#e2dcff","#6a45ff","106,69,255",inv>=tgI,inv>=tgI?"Objetivo cumplido":"Faltan "+fmt0(tgI-inv))+bl("Ahorro",Math.max(0,libre),tgA,"#d3f8e6","#0fb874","15,184,116",libre>=tgA,libre>=tgA?"+"+fmt0(libre-tgA)+" sobre el objetivo":"Faltan "+fmt0(tgA-Math.max(0,libre))):"";
  // reparto del ingreso: real vs objetivo
  const B=Math.max(base,gas+inv),seg=[["Gastado",gas,"linear-gradient(90deg,#ffb39c,#ff5a36)"],["Invertido",inv,"linear-gradient(90deg,#b3a6ff,#6a45ff)"],["Ahorrado",Math.max(0,libre),"linear-gradient(90deg,#6ff0b4,#0fb874)"]];
@@ -760,7 +760,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261217.1107";let lockY=null;
+const BUILD="20261217.1113";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
@@ -893,7 +893,19 @@ function balM(m){return ingM(m)-gasM(m)-invM(m)}
 function nomM(m){return sum(movsM(m).filter(x=>x.cat==="nomina"),x=>x.imp)}
 function baseM(m){return nomM(m)||avg(nomM,m)}
 function ahoObj(m){return Math.round(baseM(m)*S.reparto.a)/100}
-function aBotes(m){return sum(movsM(m).filter(x=>x.bote&&x.t==="i"),x=>x.boteImp!=null?x.boteImp:x.imp)}
+function aBotes(m){return sum(movsM(m).filter(x=>x.bote&&x.t==="i"),x=>x.boteImp!=null?x.boteImp:x.imp)+sum((S.xbo||[]).filter(x=>x.mes===m),x=>x.imp)}
+function sheetXL(m){const X=extraLibre(m),E=movsM(m).filter(x=>x.t==="i"&&x.cat!=="nomina").sort((a,b)=>b.fecha.localeCompare(a.fecha)),M=(S.xbo||[]).filter(x=>x.mes===m),bn=id=>(S.botes.find(b=>b.id===id)||{e:"🫙",n:"Bote"}),act=S.botes.filter(b=>!b.fin);let sel=null;
+ open(shHead("Extra libre · "+esc(mName(m)))+`<div class="card" style="margin-top:0"><div class="kv"><span>Extras cobrados</span><b>${esc(fmt(X.ex))}</b></div><div class="kv"><span>Apartado en botes</span><b>−${esc(fmt(X.ab))}</b></div>${X.ov?`<div class="kv"><span>Cubre exceso de gastos</span><b style="color:var(--neg)">−${esc(fmt(X.ov))}</b></div>`:""}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Libre</span><b class="in">${esc(fmt(X.lib))}</b></div></div>
+ <div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">Extras del mes</span></div>
+ <div class="list">${E.map(x=>`<button class="row" data-xm="${esc(x.id)}"><div class="t"><b>${esc(x.nota||CAT[x.cat].n)} · ${esc(fmt(x.imp))}</b><span>${x.bote?esc(fmt(x.boteImp!=null?x.boteImp:x.imp))+" en "+esc(bn(x.bote).e+" "+bn(x.bote).n):"Sin bote"}</span></div><span class="mute">Editar</span></button>`).join("")}${M.map(x=>`<div class="row"><div class="t"><b>${esc(fmt(x.imp))} a ${esc(bn(x.bote).e+" "+bn(x.bote).n)}</b><span>Movido desde extra libre</span></div><button class="ib sm" data-xu="${esc(x.id)}" aria-label="Deshacer">${ic("x")}</button></div>`).join("")}</div>
+ ${X.lib>0&&act.length?`<div class="card"><div class="ch"><h2>Mover a un bote</h2></div><label class="fld" style="margin:0 0 12px"><span>Importe (€)</span><input id="xl-imp" inputmode="decimal" value="${esc(String(X.lib).replace(".",","))}"></label>
+ <div class="qcat" style="margin-bottom:12px">${act.map((b,i)=>`<button data-xlb="${esc(b.id)}" aria-pressed="false" style="--cc:${BCOL[S.botes.indexOf(b)%6]}"><span class="qe">${esc(b.e)}</span>${esc(b.n)}</button>`).join("")}</div>
+ <div class="two"><button class="btn sec" id="xl-new">+ Nuevo bote</button><button class="btn off" id="xl-ok">Mover</button></div></div>`:X.lib>0?`<div class="gap"></div><button class="btn" id="xl-new">Crear un bote para el extra libre</button>`:""}`);
+ document.querySelectorAll("[data-xm]").forEach(x=>x.onclick=()=>sheetMov(S.movs.find(y=>y.id===x.dataset.xm)));
+ document.querySelectorAll("[data-xu]").forEach(x=>x.onclick=()=>{const e=S.xbo.find(y=>y.id===x.dataset.xu),b=S.botes.find(y=>y.id===e.bote);if(b)b.saved=Math.max(0,Math.round((b.saved-e.imp)*100)/100);S.xbo=S.xbo.filter(y=>y!==e);commit();sheetXL(m)});
+ document.querySelectorAll("[data-xlb]").forEach(x=>x.onclick=()=>{sel=x.dataset.xlb;document.querySelectorAll("[data-xlb]").forEach(y=>y.setAttribute("aria-pressed",y===x));$("xl-ok").classList.remove("off")});
+ if($("xl-new"))$("xl-new").onclick=()=>sheetBote(null,()=>sheetXL(m));
+ if($("xl-ok"))$("xl-ok").onclick=()=>{const v=Math.min(X.lib,Math.round((num($("xl-imp").value)||0)*100)/100);if(!(v>0)){$("xl-imp").focus();return}if(!sel)return;const b=S.botes.find(y=>y.id===sel);b.saved=Math.round((b.saved+v)*100)/100;(S.xbo=S.xbo||[]).push({id:uid(),mes:m,bote:sel,imp:v});commit();toast(fmt(v)+" a "+b.n,true);sheetXL(m)}}
 function extraLibre(m){const ex=ingM(m)-nomM(m),ab=aBotes(m),lim=Math.max(0,baseM(m)*S.reparto.g/100-cargoM(m)),ov=Math.max(0,gasM(m)-lim);return{ex,ab,ov,lib:Math.max(0,Math.round((ex-ab-ov)*100)/100)}}
 function cierreM(m){return Math.round((balM(m)-ahoObj(m)-aBotes(m))*100)/100}
 function pendCierre(){const t=mk(today());const ms=[...new Set(S.movs.map(x=>mk(x.fecha)))].filter(m=>m<t&&!S.cierres[m]).sort();return ms[0]||null}
