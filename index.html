@@ -601,7 +601,7 @@ function render(){
  $("i-liq").textContent=fmt0(liq());$("i-cart").textContent=fmt0(IT.val);$("i-ah").textContent=(ah>=0?"+":"−")+fmt0(Math.abs(ah));
  // anillos del reparto
  const a3=avg(nomM,cur),base=baseM(cur),R=S.reparto;
- const carg=cargoM(cur),XLr=extraLibre(cur),falta=XLr.ex>0||XLr.adj?Math.max(0,-XLr.raw):0,lim=Math.max(0,base*R.g/100-carg-falta),tgI=base*R.i/100,tgA=base*R.a/100,totAho=ing-gas-inv,XL0=extraLibre(cur),libre=nomM(cur)-gas-inv+Math.min(XL0.ov,Math.max(0,XL0.ex-XL0.ab));
+ const carg=cargoM(cur),XLr=extraLibre(cur),falta=ajGas(cur),lim=Math.max(0,base*R.g/100-carg-falta),tgI=base*R.i/100,tgA=base*R.a/100,totAho=ing-gas-inv,XL0=extraLibre(cur),libre=nomM(cur)-gas-inv+Math.min(XL0.ov,Math.max(0,XL0.ex-XL0.ab));
  const RG=[["Gastos",gas,lim,"var(--c-gas)",R.g,lim-gas>=0?"Puedes gastar "+fmt0(lim-gas)+" más":"Te has pasado "+fmt0(gas-lim)],
   ["Inversión",inv,tgI,"var(--c-inv)",R.i,inv>=tgI?"Objetivo cumplido"+(inv-tgI>=1?" (+"+fmt0(inv-tgI)+")":""):"Te faltan "+fmt0(tgI-inv)+" por invertir"],
   ["Ahorro",Math.max(0,libre),tgA,"var(--c-aho)",R.a,libre>=tgA?"Objetivo superado"+(libre-tgA>=1?" en "+fmt0(libre-tgA):""):"Te faltan "+fmt0(tgA-Math.max(0,libre))+" por ahorrar"]];
@@ -615,7 +615,7 @@ function render(){
   ${!over&&lim?hatchArc(fg):""}
   ${fg>0?`<defs><linearGradient id="gF" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="${Math.max(60,120+100*Math.cos(Math.PI*(1-fg))).toFixed(1)}" y2="0"><stop offset="0" stop-color="${over?"#f87171":"#ff9f85"}"/><stop offset="1" stop-color="${over?"#dc2626":"#ff5a36"}"/></linearGradient><filter id="glw" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path class="arc" d="M20 122A100 100 0 0 1 220 122" fill="none" stroke="url(#gF)" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${(fg*100).toFixed(1)} 100" filter="url(#glw)"/>`:""}
   ${isCurM?`<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`:""}
-  </svg><div class="gc"><span class="gl">${over?"Te has pasado":"Puedes gastar"}</span><b style="${over?"color:var(--neg)":""}">${esc(fmt0(Math.abs(lim-gas)))}</b><span class="gl">de ${esc(fmt0(lim))} · gastado ${esc(fmt0(gas))}</span>${falta?`<span class="gl" style="font-size:11.5px">Incluye −${esc(fmt(falta))} para cuadrar con el banco</span>`:""}</div>
+  </svg><div class="gc"><span class="gl">${over?"Te has pasado":"Puedes gastar"}</span><b style="${over?"color:var(--neg)":""}">${esc(fmt0(Math.abs(lim-gas)))}</b><span class="gl">de ${esc(fmt0(lim))} · gastado ${esc(fmt0(gas))}</span>${Math.abs(falta)>=0.01?`<span class="gl" style="font-size:11.5px">Incluye ${falta>0?"−":"+"}${esc(fmt(Math.abs(falta)))} para cuadrar con el banco</span>`:""}</div>
   <div class="gends"><span>0 €</span><span>${esc(fmt0(lim))}</span></div></div>
   ${isCurM&&lim?`<div class="pace ${gas<=pace?"ok":"warn"}"><i></i>${gas<=pace?"Vas "+esc(fmt0(pace-gas))+" por debajo de tu ritmo":"Vas "+esc(fmt0(gas-pace))+" por encima de tu ritmo"}</div>${+t.slice(8)>=3?`<div class="fc">Previsión a fin de mes <b style="${proj>lim?"color:var(--neg)":""}">${esc(fmt0(proj))}</b>${proj>lim?` <span class="neg2">+${esc(fmt0(proj-lim))} sobre el límite</span>`:` <span class="ok2">dentro del límite</span>`}</div>`:""}`:""}`
   :'<div class="mute">Apunta tu nómina con el botón + y verás tu presupuesto.</div>';
@@ -762,7 +762,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261217.1748";let lockY=null;
+const BUILD="20261217.1753";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
@@ -919,7 +919,7 @@ function baseM(m){return nomM(m)||avg(nomM,m)}
 function ahoObj(m){return Math.round(baseM(m)*S.reparto.a)/100}
 function aBotes(m){return sum(movsM(m).filter(x=>x.bote&&x.t==="i"),x=>x.boteImp!=null?x.boteImp:x.imp)+sum((S.xbo||[]).filter(x=>x.mes===m),x=>x.imp)}
 function sheetXL(m){const X=extraLibre(m),E=movsM(m).filter(x=>x.t==="i"&&x.cat!=="nomina").sort((a,b)=>b.fecha.localeCompare(a.fecha)),M=(S.xbo||[]).filter(x=>x.mes===m),bn=id=>(S.botes.find(b=>b.id===id)||{e:"🫙",n:"Bote"}),act=S.botes.filter(b=>!b.fin);let sel=null;
- open(shHead("Extra libre · "+esc(mName(m)))+`<div class="card" style="margin-top:0"><div class="kv"><span>Extras cobrados</span><b>${esc(fmt(X.ex))}</b></div><div class="kv"><span>Apartado en botes</span><b>−${esc(fmt(X.ab))}</b></div>${X.ov?`<div class="kv"><span>Cubre exceso de gastos</span><b style="color:var(--neg)">−${esc(fmt(X.ov))}</b></div>`:""}${X.tr?`<div class="kv"><span>Pasado de más a Trade Republic</span><b>−${esc(fmt(X.tr))}</b></div>`:""}${X.adj?`<div class="kv"><span>Ajuste con el banco</span><b>${X.adj>0?"+":"−"}${esc(fmt(Math.abs(X.adj)))}</b></div>`:""}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Libre</span><b class="in">${esc(fmt(X.lib))}</b></div></div>
+ open(shHead("Extra libre · "+esc(mName(m)))+`<div class="card" style="margin-top:0"><div class="kv"><span>Extras cobrados</span><b>${esc(fmt(X.ex))}</b></div><div class="kv"><span>Apartado en botes</span><b>−${esc(fmt(X.ab))}</b></div>${X.ov?`<div class="kv"><span>Cubre exceso de gastos</span><b style="color:var(--neg)">−${esc(fmt(X.ov))}</b></div>`:""}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Libre</span><b class="in">${esc(fmt(X.lib))}</b></div></div>
  <div class="day"><span style="color:var(--ink);font-weight:600;font-size:16px">Extras del mes</span></div>
  <div class="list">${E.map(x=>`<button class="row" data-xm="${esc(x.id)}"><div class="t"><b>${esc(x.nota||CAT[x.cat].n)} · ${esc(fmt(x.imp))}</b><span>${x.bote?esc(fmt(x.boteImp!=null?x.boteImp:x.imp))+" en "+esc(bn(x.bote).e+" "+bn(x.bote).n):"Sin bote"}</span></div><span class="mute">Editar</span></button>`).join("")}${M.map(x=>`<div class="row"><div class="t"><b>${esc(fmt(x.imp))} a ${esc(bn(x.bote).e+" "+bn(x.bote).n)}</b><span>Movido desde extra libre</span></div><button class="ib sm" data-xu="${esc(x.id)}" aria-label="Deshacer">${ic("x")}</button></div>`).join("")}</div>
  ${X.lib>0&&act.length?`<div class="card"><div class="ch"><h2>Mover a un bote</h2></div><label class="fld" style="margin:0 0 12px"><span>Importe (€)</span><input id="xl-imp" inputmode="decimal" value="${esc(String(X.lib).replace(".",","))}"></label>
@@ -930,7 +930,8 @@ function sheetXL(m){const X=extraLibre(m),E=movsM(m).filter(x=>x.t==="i"&&x.cat!
  document.querySelectorAll("[data-xlb]").forEach(x=>x.onclick=()=>{sel=x.dataset.xlb;document.querySelectorAll("[data-xlb]").forEach(y=>y.setAttribute("aria-pressed",y===x));$("xl-ok").classList.remove("off")});
  if($("xl-new"))$("xl-new").onclick=()=>sheetBote(null,()=>sheetXL(m));
  if($("xl-ok"))$("xl-ok").onclick=()=>{const v=Math.min(X.lib,Math.round((num($("xl-imp").value)||0)*100)/100);if(!(v>0)){$("xl-imp").focus();return}if(!sel)return;const b=S.botes.find(y=>y.id===sel);b.saved=Math.round((b.saved+v)*100)/100;(S.xbo=S.xbo||[]).push({id:uid(),mes:m,bote:sel,imp:v});commit();toast(fmt(v)+" a "+b.n,true);sheetXL(m)}}
-function extraLibre(m){const ex=ingM(m)-nomM(m),ab=aBotes(m),lim=Math.max(0,baseM(m)*S.reparto.g/100-cargoM(m)),ov=Math.max(0,gasM(m)-lim);const tr=Math.max(0,((S.ahoTr||{})[m]||0)-ahoObj(m)),adj=(S.xadj||{})[m]||0;const raw=Math.round((ex-ab-ov-tr+adj)*100)/100;return{ex,ab,ov,tr,adj,raw,lib:Math.max(0,raw)}}
+function extraLibre(m){const ex=ingM(m)-nomM(m),ab=aBotes(m),lim=Math.max(0,baseM(m)*S.reparto.g/100-cargoM(m)),ov=Math.max(0,gasM(m)-lim);const tr=Math.max(0,((S.ahoTr||{})[m]||0)-ahoObj(m)),adj=(S.xadj||{})[m]||0;const raw=Math.round((ex-ab-ov)*100)/100;return{ex,ab,ov,tr,adj,raw,lib:Math.max(0,raw)}}
+function ajGas(m){const X=extraLibre(m);return Math.round((X.tr-X.adj)*100)/100}
 function cierreM(m){const tr=Math.max(0,((S.ahoTr||{})[m]||0)-ahoObj(m)),adj=(S.xadj||{})[m]||0;return Math.round((balM(m)-ahoObj(m)-aBotes(m)-tr+adj)*100)/100}
 function pendCierre(){const t=mk(today());const ms=[...new Set(S.movs.map(x=>mk(x.fecha)))].filter(m=>m<t&&!S.cierres[m]).sort();return ms[0]||null}
 function renderCierre(){const m=pendCierre(),el=$("i-cierre");
