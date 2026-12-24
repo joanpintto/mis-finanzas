@@ -762,7 +762,7 @@ function drawPatri(){const s=$("g-patri");const W=s.clientWidth,H=s.clientHeight
 const ro=new ResizeObserver(()=>{drawGasto();drawPatri();drawSpark()});ro.observe($("g-gasto"));ro.observe($("g-patri"));ro.observe($("g-spark"));
 
 /* ---------- hojas ---------- */
-const BUILD="20261217.1757";let lockY=null;
+const BUILD="20261224.1720";let lockY=null;
 function lockBody(on){const b=document.body.style;if(on&&lockY===null){lockY=scrollY;Object.assign(b,{position:"fixed",top:-lockY+"px",left:"0",right:"0",overflow:"hidden"})}else if(!on&&lockY!==null){Object.assign(b,{position:"",top:"",left:"",right:"",overflow:""});scrollTo(0,lockY);lockY=null}}
 function open(h){const sh=$("sheet");sh.innerHTML='<div class="grab"></div>'+h;sh.scrollTop=0;$("ov").classList.add("on");lockBody(true);wrapDates(sh);fitV()}
 function fitV(){const ov=$("ov"),vv=window.visualViewport,f=document.activeElement,typing=f&&(f.tagName==="TEXTAREA"||(f.tagName==="INPUT"&&!/date|month|checkbox|radio/.test(f.type)));
@@ -998,7 +998,9 @@ function sheetBote(b,after){let e=b?b.e:BEMO[0];
   $("bo-g").onclick=()=>sheetQuick(b);
   document.querySelectorAll("[data-bc]").forEach(x=>x.onclick=()=>{bcta=x.dataset.bc;document.querySelectorAll("[data-bc]").forEach(y=>y.setAttribute("aria-pressed",y===x))});
   const mv=s=>{const v=num($("bo-m").value);if(!(v>0)){$("bo-m").focus();return}boteLink({bote:b.id,t:"i",imp:Math.round(v*100)/100,cta:bcta},s);
-   if(s<0){let rest=v;S.movs.filter(x=>x.t==="i"&&x.bote===b.id&&mk(x.fecha)===mk(today())).sort((a,c)=>c.ts-a.ts).forEach(x=>{if(rest<=0)return;const cur0=x.boteImp!=null?x.boteImp:x.imp,t=Math.min(cur0,rest);x.boteImp=Math.round((cur0-t)*100)/100;rest-=t;if(!x.boteImp){delete x.bote;delete x.boteImp}})}
+   const cmm=mk(today());b.man=b.man||{};
+   if(s>0)b.man[cmm]=Math.round(((b.man[cmm]||0)+v)*100)/100;
+   if(s<0){let rest=v;const mt=Math.min(rest,b.man[cmm]||0);if(mt>0){b.man[cmm]=Math.round((b.man[cmm]-mt)*100)/100;rest=Math.round((rest-mt)*100)/100}S.movs.filter(x=>x.t==="i"&&x.bote===b.id&&mk(x.fecha)===mk(today())).sort((a,c)=>c.ts-a.ts).forEach(x=>{if(rest<=0)return;const cur0=x.boteImp!=null?x.boteImp:x.imp,t=Math.min(cur0,rest);x.boteImp=Math.round((cur0-t)*100)/100;rest-=t;if(!x.boteImp){delete x.bote;delete x.boteImp}})}
    commit();sheetBote(b);toast((s>0?"+":"−")+fmt(v)+(bcta==="efectivo"?" en efectivo":"")+" · "+b.n,true)};$("bo-add").onclick=()=>mv(1);$("bo-sub").onclick=()=>mv(-1);
   if($("bo-fin"))$("bo-fin").onclick=()=>sheetFin(b);
   document.querySelectorAll("#sheet [data-mov]").forEach(x=>x.onclick=()=>sheetMov(S.movs.find(m=>m.id===x.dataset.mov)));
